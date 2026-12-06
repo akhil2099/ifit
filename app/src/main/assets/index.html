@@ -128,6 +128,8 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
 html[data-t=light]{color-scheme:light;--bg:#faf8f5;--bg2:#f2eee8;--card:#ffffff;--card2:#f3efe9;--line:#e7e1d8;--tx:#221d17;--mu:#7b7266;--ac:#d4912f;--ac2:#8a7a5c;--ok:#4f8a3e;--warn:#a87410;--bad:#c4452a;--pro:#c4602f;--car:#b08a2a;--fat:#a56d5b;--fib:#4f8a3e;--wat:#3f7fa3;--trk:#ebe5db;--onac:#1a1208;--shade:rgba(30,20,10,.35)}
 html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;--card2:#f1e0c7;--line:#e2cdb0;--tx:#3a2a1e;--mu:#8a7360;--ac:#c4602b;--ac2:#8f6a4a;--ok:#66803f;--warn:#a8741a;--bad:#b23a22;--pro:#bb5428;--car:#b08428;--fat:#9d634e;--fib:#66803f;--wat:#4a7a96;--trk:#e7d3b5;--onac:#fff8ee;--shade:rgba(58,36,18,.4)}
+.phero{display:flex;align-items:center;gap:16px;padding:6px 0 14px}.pav{flex:none;width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 30px var(--serif);color:var(--onac);background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 18px color-mix(in srgb,var(--ac) 30%,transparent)}.pname{font:500 26px var(--serif);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.pstats>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}.pstats b{display:block;font:500 19px var(--serif)}.pstats span{display:block;font-size:11px;color:var(--mu);margin-top:2px}
 </style>
 </head>
 <body>
@@ -434,7 +436,7 @@ function renderNav(){
   $("#fab").onclick=quickAdd;
   $("#me").onclick=()=>{if(tab==="me"){window.scrollTo({top:0,behavior:"smooth"});return}tab="me";render()}}
  n.querySelectorAll(".tb").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
- const av=$("#me");av.textContent=((S.profile.name||"?").trim()[0]||"?").toUpperCase();av.classList.toggle("on",tab==="me")}
+ const av=$("#me");av.textContent=((S.profile.name||"?").trim()[0]||"?").toUpperCase();av.classList.toggle("on",tab==="me");av.style.visibility=tab==="me"?"hidden":""}
 function quickAdd(){
  sheet(`<div class="row sp"><h2>Quick add</h2><button class="ghost" onclick="closeSheet()">Close</button></div><div class="qg">
  <button class="qt" data-a="food">${SV("log")}<b>Log food</b><small>Search the Kerala food list</small></button>
@@ -819,9 +821,16 @@ function bBudget(){
 function vMe(){
  const P=S.profile,g=S.goals,t=calcTargets(),mk=4*g.p+4*g.c+9*g.f,mismatch=Math.abs(mk-g.kcal)/Math.max(1,g.kcal)>.1;
  const T=Object.assign({},...SLOTS.map(s=>({[s[0]]:s[2]})),P.times||{});
- return `<h1>Profile & Settings</h1>
- <div class="card"><h3>Appearance</h3><div class="row wrap">${THEMES.map(t=>`<span class="chip th ${(document.documentElement.dataset.t||"dark")===t[0]?"on":""}" data-k="${t[0]}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};border:1px solid #888;margin-right:8px;vertical-align:-1px"></i>${t[1]}</span>`).join("")}</div></div>
- <div class="card"><h3>Your targets</h3><div class="row sp"><div class="big">${g.kcal}<span class="sm mu"> kcal/day</span></div><span class="pill" style="background:var(--card2)">${g.auto?"auto":"custom"}</span></div>
+ const mt=sub.me||"me",curW=curWeight(),tg=num(P.target),bmi=num(P.height)?r1(curW/Math.pow(num(P.height)/100,2)):"–";
+ const SEC={me:` <div class="card"><h3>About you</h3><label>Name</label><input id="pn1" value="${esc(P.name)}">
+ <div class="grid3"><div><label>Age</label><input class="pi" data-k="age" type="number" value="${P.age}"></div><div><label>Height cm</label><input class="pi" data-k="height" type="number" value="${P.height}"></div><div><label>Target kg</label><input class="pi" data-k="target" type="number" step="0.1" value="${P.target}"></div></div>
+ <div class="grid2"><div><label>Sex</label><select class="ps" data-k="sex"><option value="f" ${P.sex==="f"?"selected":""}>Female</option><option value="m" ${P.sex==="m"?"selected":""}>Male</option></select></div><div><label>Climate</label><select class="ps" data-k="climate"><option value="hot" ${P.climate==="hot"?"selected":""}>Hot / humid</option><option value="mild" ${P.climate==="mild"?"selected":""}>Mild</option></select></div></div>
+ <label>Daily movement</label><select class="ps" data-k="act" data-n="1">${ACT.map(a=>`<option value="${a[1]}" ${num(P.act)===a[1]?"selected":""}>${a[0]}</option>`).join("")}</select>
+ <label>Food preference</label><select class="ps" data-k="diet"><option value="n" ${P.diet==="n"?"selected":""}>Non-vegetarian</option><option value="e" ${P.diet==="e"?"selected":""}>Eggetarian</option><option value="v" ${P.diet==="v"?"selected":""}>Vegetarian</option></select>
+ <label>Sleep goal (hours)</label><input class="pi" data-k="sleep" type="number" step="0.5" value="${P.sleep||7}">
+ <label>Health conditions</label><div class="row wrap">${COND.map(c=>`<span class="chip cd ${P.cond.includes(c[0])?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div>
+ <label>Food restrictions</label><div class="row wrap">${RESTR.map(c=>`<span class="chip rs ${P.restr.includes(c[0])?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div></div>
+`,goals:` <div class="card"><h3>Your targets</h3><div class="row sp"><div class="big">${g.kcal}<span class="sm mu"> kcal/day</span></div><span class="pill" style="background:var(--card2)">${g.auto?"auto":"custom"}</span></div>
  <div class="sub sm" style="margin:4px 0 8px">Maintenance ≈ ${t.tdee} kcal (BMR ${t.bmr}) · deficit ≈ ${t.deficit} kcal/day · expected loss ≈ ${r1(t.deficit*7/7700)}–${r1(t.deficit*7/7700+.1)} kg/week (an estimate, not a guarantee)</div>
  ${t.def===0&&(num(P.age)<18||num(P.target)>=curWeight())?'<div class="note warn">No deficit applied (under 18, or already at/below target). Maintenance calories are shown.</div>':""}
  <label>Deficit: ${t.deficit} kcal/day (gentle 250–500 recommended)</label><input type="range" id="def" min="0" max="500" step="10" value="${t.deficit}" ${g.auto?"":""}>
@@ -830,24 +839,24 @@ function vMe(){
  ${mismatch?'<div class="note warn">Your macros don\'t add up to your calorie target (±10%). Adjust them or tap Recalculate.</div>':""}
  ${g.kcal<t.floor?`<div class="note warn">${g.kcal} kcal is below the commonly advised minimum (${t.floor} kcal). Very low intakes aren't recommended without medical supervision.</div>`:""}
  <button class="ghost" id="recalc" style="width:100%;margin-top:8px">Recalculate from my profile & weight</button></div>
- <div class="card"><h3>About you</h3><label>Name</label><input id="pn1" value="${esc(P.name)}">
- <div class="grid3"><div><label>Age</label><input class="pi" data-k="age" type="number" value="${P.age}"></div><div><label>Height cm</label><input class="pi" data-k="height" type="number" value="${P.height}"></div><div><label>Target kg</label><input class="pi" data-k="target" type="number" step="0.1" value="${P.target}"></div></div>
- <div class="grid2"><div><label>Sex</label><select class="ps" data-k="sex"><option value="f" ${P.sex==="f"?"selected":""}>Female</option><option value="m" ${P.sex==="m"?"selected":""}>Male</option></select></div><div><label>Climate</label><select class="ps" data-k="climate"><option value="hot" ${P.climate==="hot"?"selected":""}>Hot / humid</option><option value="mild" ${P.climate==="mild"?"selected":""}>Mild</option></select></div></div>
- <label>Daily movement</label><select class="ps" data-k="act" data-n="1">${ACT.map(a=>`<option value="${a[1]}" ${num(P.act)===a[1]?"selected":""}>${a[0]}</option>`).join("")}</select>
- <label>Food preference</label><select class="ps" data-k="diet"><option value="n" ${P.diet==="n"?"selected":""}>Non-vegetarian</option><option value="e" ${P.diet==="e"?"selected":""}>Eggetarian</option><option value="v" ${P.diet==="v"?"selected":""}>Vegetarian</option></select>
- <label>Sleep goal (hours)</label><input class="pi" data-k="sleep" type="number" step="0.5" value="${P.sleep||7}">
- <label>Health conditions</label><div class="row wrap">${COND.map(c=>`<span class="chip cd ${P.cond.includes(c[0])?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div>
- <label>Food restrictions</label><div class="row wrap">${RESTR.map(c=>`<span class="chip rs ${P.restr.includes(c[0])?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div></div>
- <div class="card"><h3>Reminders</h3><div class="sub sm" style="margin-bottom:8px">Gentle nudges on this phone. Nothing leaves your device. Meal reminders follow the meal times below.</div>
- <div class="row wrap">${[["on","Reminders on"],["meals","Meals"],["water","Water"],["weigh","Weigh-in"]].map(c=>`<span class="chip nt ${NT()[c[0]]?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div>
- <div class="grid3" style="margin-top:6px"><div><label>Water every</label><select id="nwe">${[1,2,3].map(v=>`<option value="${v}" ${NT().every===v?"selected":""}>${v} h</option>`).join("")}</select></div><div><label>Weigh-in day</label><select id="nwd">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d,i)=>`<option value="${i}" ${+NT().wd===i?"selected":""}>${d}</option>`).join("")}</select></div><div><label>Weigh-in time</label><input id="nwt" type="time" value="${NT().wt}"></div></div>
- <button class="ghost" id="ntest" style="width:100%;margin-top:10px">Send a test notification</button></div>
- <div class="card"><h3>Meal times</h3><div class="grid3">${SLOTS.map(s=>`<div><label>${s[1]}${s[0]==="s2"?" 2":s[0]==="s1"?" 1":""}</label><input class="tm" data-k="${s[0]}" type="time" value="${T[s[0]]}"></div>`).join("")}</div></div>
  <div class="card"><h3>Weight milestones (kg)</h3><input id="ms" value="${S.milestones.join(", ")}"><div class="sub sm" style="margin-top:4px">Comma separated, highest to lowest. The last is your final target.</div><button class="ghost" id="msr" style="margin-top:8px">Reset to defaults</button></div>
+`,rem:` <div class="card"><h3>Reminders</h3><div class="sub sm" style="margin-bottom:8px">Gentle nudges on this phone. Nothing leaves your device. Meal reminders follow the meal times below.</div>
+ <div class="row wrap">${[["on","Reminders on"],["meals","Meals"],["water","Water"],["weigh","Weigh-in"]].map(c=>`<span class="chip nt ${NT()[c[0]]?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div>
+ <div class="grid2" style="margin-top:6px"><div><label>Water every</label><select id="nwe">${[1,2,3].map(v=>`<option value="${v}" ${NT().every===v?"selected":""}>${v} h</option>`).join("")}</select></div><div><label>Weigh-in day</label><select id="nwd">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d,i)=>`<option value="${i}" ${+NT().wd===i?"selected":""}>${d}</option>`).join("")}</select></div><div><label>Weigh-in time</label><input id="nwt" type="time" value="${NT().wt}"></div></div>
+ <button class="ghost" id="ntest" style="width:100%;margin-top:10px">Send a test notification</button></div>
+ <div class="card"><h3>Meal times</h3><div class="grid2">${SLOTS.map(s=>`<div><label>${s[1]}${s[0]==="s2"?" 2":s[0]==="s1"?" 1":""}</label><input class="tm" data-k="${s[0]}" type="time" value="${T[s[0]]}"></div>`).join("")}</div></div>
+`,app:` <div class="card"><h3>Appearance</h3><div class="row wrap">${THEMES.map(t=>`<span class="chip th ${(document.documentElement.dataset.t||"dark")===t[0]?"on":""}" data-k="${t[0]}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};border:1px solid #888;margin-right:8px;vertical-align:-1px"></i>${t[1]}</span>`).join("")}</div></div>
  <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}.</div><div class="row wrap" style="margin-top:8px"><button id="exp">Show backup</button><button id="imp">Restore backup</button><button class="danger" id="rst">Reset everything</button></div></div>
  <div class="card"><h3>Photo credits</h3><details><summary class="sub sm" style="cursor:pointer">Food photos from Wikimedia Commons (open licences). Tap to view credits.</summary><div class="sub sm" style="line-height:1.55;margin-top:8px">${Object.keys(CREDITS).map(id=>`${esc((FOODS.find(f=>f.id===id)||{}).n||id)}: ${esc(CREDITS[id][0])}, ${esc(CREDITS[id][1])}`).join("<br>")}</div></details></div>
- <div class="card"><h3>Good to know</h3><div class="sub sm" style="line-height:1.6">• Fat can't be burned from the belly alone — overall body-fat loss gradually trims the waist.<br>• Targets use the Mifflin-St Jeor formula and update when your weight changes. They are estimates.<br>• Food values are averages; homemade Kerala dishes vary with oil and recipe.<br>• We don't recommend crash diets, supplements or medication. Talk to your doctor for medical advice.</div></div>`}
+ <div class="card"><h3>Good to know</h3><div class="sub sm" style="line-height:1.6">• Fat can't be burned from the belly alone — overall body-fat loss gradually trims the waist.<br>• Targets use the Mifflin-St Jeor formula and update when your weight changes. They are estimates.<br>• Food values are averages; homemade Kerala dishes vary with oil and recipe.<br>• We don't recommend crash diets, supplements or medication. Talk to your doctor for medical advice.</div></div>`};
+ const tabsMe=[["me","About"],["goals","Goals"],["rem","Reminders"],["app","App"]];
+ return `<div class="phero"><div class="pav">${esc(((P.name||"?").trim()[0]||"?").toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(P.name||"Your profile")}</div><div class="sub sm">${[P.age?P.age+" yrs":"",P.sex==="m"?"Male":P.sex==="f"?"Female":"",P.height?P.height+" cm":""].filter(Boolean).join(" · ")||"Add your details"}</div></div></div>
+ <div class="pstats"><div><b>${curW?r1(curW):"–"}</b><span>kg now</span></div><div><b>${tg||"–"}</b><span>kg goal</span></div><div><b>${bmi}</b><span>BMI</span></div><div><b>${g.kcal}</b><span>kcal / day</span></div></div>
+ <div class="seg">${tabsMe.map(x=>`<button class="ms2 ${mt===x[0]?"on":""}" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>
+ ${SEC[mt]}`}
 function bMe(){
+ const SINK=new Proxy({},{set:()=>true,get:()=>undefined}),$=q=>document.querySelector(q)||SINK;
+ on(".ms2",b=>{const o=["me","goals","rem","app"];swapDir=o.indexOf(b.dataset.s)>o.indexOf(sub.me||"me")?1:-1;sub.me=b.dataset.s;render()});
  $("#def").onchange=e=>{S.goals.deficit=+e.target.value||1;S.goals.auto=true;applyAuto();persist();render()};
  on(".gi",i=>{const k=i.dataset.k;S.goals[k]=num(i.value);S.goals.auto=false;if(k==="water")S.goals.waterManual=true;persist();render()},"change");
  $("#recalc").onclick=()=>{S.goals.deficit=0;S.goals.waterManual=false;applyAuto();persist();render();toast("Targets recalculated")};
