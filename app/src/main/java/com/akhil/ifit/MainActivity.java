@@ -1,4 +1,4 @@
-package com.keralafit.app;
+package com.akhil.ifit;
 import android.app.Activity; import android.content.Intent; import android.os.Bundle; import android.webkit.*; import android.view.View;
 public class MainActivity extends Activity {
   void paint(int bg,boolean light){ w.setBackgroundColor(bg); getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg)); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg);
@@ -8,8 +8,8 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); setContentView(w);
-    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);
-    w.setBackgroundColor(0xFF14110F); w.setOverScrollMode(View.OVER_SCROLL_NEVER); w.setVerticalScrollBarEnabled(false); s.setTextZoom(100); s.setSupportZoom(false); w.setWebViewClient(new WebViewClient());
+    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false);
+    w.setBackgroundColor(0xFF14110F); w.setOverScrollMode(View.OVER_SCROLL_NEVER); w.setVerticalScrollBarEnabled(false); s.setTextZoom(100); s.setSupportZoom(false); w.setWebViewClient(new WebViewClient(){ @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){ return !"file".equals(r.getUrl().getScheme()); } });
     w.setWebChromeClient(new WebChromeClient()); w.addJavascriptInterface(new Bridge(),"Native");
     { android.content.SharedPreferences u=getSharedPreferences("ui",0); paint(u.getInt("bg",0xFF14110F),u.getBoolean("light",false)); }
     w.loadUrl("file:///android_asset/index.html");

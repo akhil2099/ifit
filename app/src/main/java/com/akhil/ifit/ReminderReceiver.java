@@ -1,4 +1,4 @@
-package com.keralafit.app;
+package com.akhil.ifit;
 import android.app.*; import android.content.*; import android.os.Build; import org.json.JSONObject;
 public class ReminderReceiver extends BroadcastReceiver {
   @Override public void onReceive(Context c,Intent in){

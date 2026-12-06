@@ -1,4 +1,4 @@
-package com.keralafit.app;
+package com.akhil.ifit;
 import android.app.*; import android.content.*; import android.os.Build; import org.json.*; import java.util.Calendar;
 public class Notifier {
   static final String CH="reminders", PREF="notif", KEY="list";

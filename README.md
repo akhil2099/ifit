@@ -2,10 +2,25 @@
 
 <p align="center"><img src="docs/demo.gif" width="270" alt="i fit app demo"></p>
 
-Full-quality video: [docs/demo.mp4](docs/demo.mp4)
+Personal nutrition and weight-management app for Android. Offline, private, no account.
 
-Personal nutrition and weight-management Android app (WebView wrapper around a single-file HTML/JS app, `app/src/main/assets/index.html`). Offline, data stays on the device. Includes a 128-item Kerala and restaurant food database, calorie targets, meal planner, weight, water, habits and budget tracking.
+**Features:** calorie and macro targets (Mifflin-St Jeor with a gentle, floored deficit), 128-item Kerala and restaurant food database with photos and "treat / smart pick" tags, food logging with units, meal planner with shopping list and swaps, weekly weight tracking with milestones, water, habits, budget, reminders, Dark / White / Warm themes.
 
-Build: JDK 17, Android SDK 35, Gradle 8.7 → `gradle assembleRelease`. Release signing expects `../keralafit.jks` (not in the repo); create your own keystore or switch to a debug build.
+Demo video: [docs/demo.mp4](docs/demo.mp4) · Privacy: [PRIVACY.md](PRIVACY.md)
 
-Food photos are from Wikimedia Commons under open licences; credits are in the app under Profile → Photo credits.
+## Install
+Download `i-fit-<version>.apk` from [Releases](../../releases), allow "install unknown apps", and open it. Verify the download against the `.sha256` file if you like.
+
+## Build
+JDK 17, Android SDK 35, Gradle 8.7.
+
+```
+gradle assembleRelease    # signed APK if signing is configured, else unsigned
+gradle bundleRelease      # AAB
+```
+
+Signing: create a keystore and a `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) outside the repo, at `~/.ifit-signing/keystore.properties` or point `IFIT_KEYSTORE_PROPS` at it. Keystores and properties files are git-ignored. Keep a backup of your keystore: updates must be signed with the same key.
+
+App code is a single HTML/JS file (`app/src/main/assets/index.html`) in a WebView, with a small Java layer for notifications and theming.
+
+Food photos are from Wikimedia Commons under open licences (credits in the app).

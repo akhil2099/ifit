@@ -1,9 +1,27 @@
 plugins { id 'com.android.application' }
+
+// Release signing: reads ~/.ifit-signing/keystore.properties (or $IFIT_KEYSTORE_PROPS). Never committed.
+def props = new Properties()
+def pf = new File(System.getenv('IFIT_KEYSTORE_PROPS') ?: "${System.getProperty('user.home')}/.ifit-signing/keystore.properties")
+if (pf.exists()) pf.withInputStream { props.load(it) }
+
 android {
-  namespace 'com.keralafit.app'
+  namespace 'com.akhil.ifit'
   compileSdk 35
-  defaultConfig { applicationId "com.keralafit.app"; minSdk 24; targetSdk 35; versionCode 26; versionName "1.25" }
-  signingConfigs { release { storeFile file("../keralafit.jks"); storePassword "keralafit"; keyAlias "keralafit"; keyPassword "keralafit" } }
-  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+  defaultConfig { applicationId "com.akhil.ifit"; minSdk 24; targetSdk 35; versionCode 1; versionName "1.0.0" }
+  signingConfigs {
+    if (props.containsKey('storeFile')) {
+      release { storeFile file(props['storeFile']); storePassword props['storePassword']; keyAlias props['keyAlias']; keyPassword props['keyPassword'] }
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled true
+      shrinkResources true
+      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+      if (props.containsKey('storeFile')) signingConfig signingConfigs.release
+    }
+  }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { abortOnError false }
 }
