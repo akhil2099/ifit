@@ -489,6 +489,7 @@ function fx(){
  const a=document.querySelector("#app>h1");if(!a)return;
  const y=scrollY,p=Math.min(1,y/120),s=a.previousElementSibling&&a.previousElementSibling.classList.contains("sub")?a.previousElementSibling:null;
  [a,s].forEach(e=>{if(e){e.style.opacity=String(1-p*.88);e.style.transform=`translateY(${(-y*.22).toFixed(1)}px)`}})}
+let navLock=0;
 function render(){
  if(!S.onboarded){lastTab=null;$("#nav").parentNode.style.display="none";$("#me").style.display="none";return onboard()}
  $("#nav").parentNode.style.display="";$("#me").style.display="";renderNav();
@@ -497,10 +498,11 @@ function render(){
  const dir=swapDir;swapDir=0;
  const app=$("#app");app.className=changed?"enter":(dir?(dir>0?"swap-r":"swap-l"):"");app.innerHTML=v;
  if(changed)window.scrollTo({top:0,behavior:"instant"});
+ else if(dir){navLock=performance.now()+700;const sg=app.querySelector(".seg");if(sg&&scrollY>0){const st=parseFloat(getComputedStyle(sg).top)||0;window.scrollTo({top:Math.max(0,Math.min(scrollY,sg.offsetTop-st)),behavior:"instant"})}}
  if(changed||dir)[...app.children].forEach((c,i)=>c.style.setProperty("--i",Math.min(i,10)));
  $("#top").textContent=TITLES[tab];document.querySelector("nav").classList.remove("hide");
  markReveal();bind();animate(changed);animSeg(changed);fx()}
-(function(){let t=false,ly=0;addEventListener("scroll",()=>{if(t)return;t=true;requestAnimationFrame(()=>{t=false;const y=scrollY,e=$("#top"),nv=document.querySelector("nav");if(e)e.classList.toggle("on",y>70&&S.onboarded);if(nv){if(y>140&&y-ly>10)nv.classList.add("hide");else if(ly-y>10||y<=140)nv.classList.remove("hide")}ly=y;fx()})},{passive:true})})();
+(function(){let t=false,ly=0;addEventListener("scroll",()=>{if(t)return;t=true;requestAnimationFrame(()=>{t=false;const y=scrollY,e=$("#top"),nv=document.querySelector("nav");if(performance.now()<navLock){ly=y;if(nv)nv.classList.remove("hide");fx();return}if(e)e.classList.toggle("on",y>70&&S.onboarded);if(nv){if(y>140&&y-ly>10)nv.classList.add("hide");else if(ly-y>10||y<=140)nv.classList.remove("hide")}ly=y;fx()})},{passive:true})})();
 function bind(){const f={home:bHome,log:bLog,plan:bPlan,prog:bProg,me:bMe}[tab];if(f)f()}
 const on=(sel,fn,ev="click")=>document.querySelectorAll(sel).forEach(e=>e["on"+ev]=()=>fn(e));
 
