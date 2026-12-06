@@ -128,8 +128,12 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
 html[data-t=light]{color-scheme:light;--bg:#faf8f5;--bg2:#f2eee8;--card:#ffffff;--card2:#f3efe9;--line:#e7e1d8;--tx:#221d17;--mu:#7b7266;--ac:#d4912f;--ac2:#8a7a5c;--ok:#4f8a3e;--warn:#a87410;--bad:#c4452a;--pro:#c4602f;--car:#b08a2a;--fat:#a56d5b;--fib:#4f8a3e;--wat:#3f7fa3;--trk:#ebe5db;--onac:#1a1208;--shade:rgba(30,20,10,.35)}
 html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;--card2:#f1e0c7;--line:#e2cdb0;--tx:#3a2a1e;--mu:#8a7360;--ac:#c4602b;--ac2:#8f6a4a;--ok:#66803f;--warn:#a8741a;--bad:#b23a22;--pro:#bb5428;--car:#b08428;--fat:#9d634e;--fib:#66803f;--wat:#4a7a96;--trk:#e7d3b5;--onac:#fff8ee;--shade:rgba(58,36,18,.4)}
-.phero{display:flex;align-items:center;gap:16px;padding:6px 0 14px}.pav{flex:none;width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 30px var(--serif);color:var(--onac);background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 18px color-mix(in srgb,var(--ac) 30%,transparent)}.pname{font:500 26px var(--serif);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.pstats>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}.pstats b{display:block;font:500 19px var(--serif)}.pstats span{display:block;font-size:11px;color:var(--mu);margin-top:2px}
+.pcap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);padding-top:4px}.pname{font:500 44px/1.05 var(--serif);letter-spacing:-.02em;margin:6px 0 4px;overflow-wrap:anywhere}.pline{color:var(--mu);font-size:15px}
+.pjour{margin:22px 0 20px}.pjt{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--mu)}.pjt b{font:500 26px var(--serif);color:var(--tx)}.pjt i{flex:1;height:1px;background:var(--line)}.pjb{height:3px;background:var(--trk);border-radius:2px;margin:12px 0 8px;overflow:hidden}.pjb u{display:block;height:100%;background:var(--ac);border-radius:2px;transition:width .8s cubic-bezier(.3,.9,.3,1)}.pjs{font-size:13px;color:var(--mu)}
+.plain .card{background:none;border:0;border-radius:0;box-shadow:none;padding:20px 0 8px;margin:0;border-top:1px solid var(--line)}.plain .card:first-child{border-top:0;padding-top:12px}
+.plain .card>h3{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:0 0 12px}
+.plain input:not([type=range]),.plain select{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:0;padding-right:0}.plain input:focus,.plain select:focus{border-bottom-color:var(--ac);outline:0}
+.plain label{font-size:12px;letter-spacing:.02em}.plain .chip{border-radius:8px}.plain .big{font-family:var(--serif)}
 </style>
 </head>
 <body>
@@ -850,10 +854,11 @@ function vMe(){
  <div class="card"><h3>Photo credits</h3><details><summary class="sub sm" style="cursor:pointer">Food photos from Wikimedia Commons (open licences). Tap to view credits.</summary><div class="sub sm" style="line-height:1.55;margin-top:8px">${Object.keys(CREDITS).map(id=>`${esc((FOODS.find(f=>f.id===id)||{}).n||id)}: ${esc(CREDITS[id][0])}, ${esc(CREDITS[id][1])}`).join("<br>")}</div></details></div>
  <div class="card"><h3>Good to know</h3><div class="sub sm" style="line-height:1.6">• Fat can't be burned from the belly alone — overall body-fat loss gradually trims the waist.<br>• Targets use the Mifflin-St Jeor formula and update when your weight changes. They are estimates.<br>• Food values are averages; homemade Kerala dishes vary with oil and recipe.<br>• We don't recommend crash diets, supplements or medication. Talk to your doctor for medical advice.</div></div>`};
  const tabsMe=[["me","About"],["goals","Goals"],["rem","Reminders"],["app","App"]];
- return `<div class="phero"><div class="pav">${esc(((P.name||"?").trim()[0]||"?").toUpperCase())}</div><div style="min-width:0"><div class="pname">${esc(P.name||"Your profile")}</div><div class="sub sm">${[P.age?P.age+" yrs":"",P.sex==="m"?"Male":P.sex==="f"?"Female":"",P.height?P.height+" cm":""].filter(Boolean).join(" · ")||"Add your details"}</div></div></div>
- <div class="pstats"><div><b>${curW?r1(curW):"–"}</b><span>kg now</span></div><div><b>${tg||"–"}</b><span>kg goal</span></div><div><b>${bmi}</b><span>BMI</span></div><div><b>${g.kcal}</b><span>kcal / day</span></div></div>
+ const sw=startWeight(),prog=sw&&tg&&sw!==tg?clamp((sw-curW)/(sw-tg)*100,0,100):0;
+ return `<div class="pcap">Profile</div><div class="pname">${esc(P.name||"Your name")}</div><div class="pline">${[P.age?P.age:"",P.sex==="m"?"male":P.sex==="f"?"female":"",P.height?P.height+" cm":""].filter(Boolean).join(", ")||"Add your details below"}</div>
+ <div class="pjour"><div class="pjt"><span><b>${curW?r1(curW):"–"}</b> kg</span><i></i><span><b>${tg||"–"}</b> kg</span></div><div class="pjb"><u style="width:${prog}%"></u></div><div class="pjs">${curW&&tg?`${r1(Math.max(0,curW-tg))} kg to go · BMI ${bmi} · ${g.kcal} kcal a day`:"Set a target weight to see your journey"}</div></div>
  <div class="seg">${tabsMe.map(x=>`<button class="ms2 ${mt===x[0]?"on":""}" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>
- ${SEC[mt]}`}
+ <div class="plain">${SEC[mt]}</div>`}
 function bMe(){
  const SINK=new Proxy({},{set:()=>true,get:()=>undefined}),$=q=>document.querySelector(q)||SINK;
  on(".ms2",b=>{const o=["me","goals","rem","app"];swapDir=o.indexOf(b.dataset.s)>o.indexOf(sub.me||"me")?1:-1;sub.me=b.dataset.s;render()});
