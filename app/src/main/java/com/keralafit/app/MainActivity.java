@@ -1,13 +1,14 @@
 package com.keralafit.app;
-import android.app.Activity; import android.os.Bundle; import android.webkit.*; import android.view.View;
+import android.app.Activity; import android.content.Intent; import android.os.Bundle; import android.webkit.*; import android.view.View;
 public class MainActivity extends Activity {
+  public class Bridge { @JavascriptInterface public void setReminders(String j){ Notifier.apply(MainActivity.this,j); } @JavascriptInterface public void askPermission(){ runOnUiThread(()->{ if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7); }); } @JavascriptInterface public boolean allowed(){ return android.os.Build.VERSION.SDK_INT<33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS")==android.content.pm.PackageManager.PERMISSION_GRANTED; } @JavascriptInterface public void test(){ Notifier.channel(MainActivity.this); new Thread(()->{ try{ Thread.sleep(300);}catch(Exception e){} Intent i=new Intent(MainActivity.this,ReminderReceiver.class).putExtra("id",99).putExtra("t","i fit reminder").putExtra("x","Notifications are working."); sendBroadcast(i); }).start(); } }
   WebView w;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); setContentView(w);
     WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);
     w.setBackgroundColor(0xFF14110F); w.setOverScrollMode(View.OVER_SCROLL_NEVER); w.setVerticalScrollBarEnabled(false); s.setTextZoom(100); s.setSupportZoom(false); w.setWebViewClient(new WebViewClient());
-    w.setWebChromeClient(new WebChromeClient());
+    w.setWebChromeClient(new WebChromeClient()); w.addJavascriptInterface(new Bridge(),"Native");
     w.loadUrl("file:///android_asset/index.html");
   }
   @Override public void onBackPressed(){ if(w.canGoBack()) w.goBack(); else super.onBackPressed(); }

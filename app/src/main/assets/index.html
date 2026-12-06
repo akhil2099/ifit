@@ -68,7 +68,7 @@ button.qt svg{width:26px;height:26px;color:var(--ac);margin-bottom:8px}
 button.qt b{font:500 18px var(--serif)}button.qt small{color:var(--mu);font-size:12.5px;font-weight:400}
 #top{position:fixed;top:0;left:0;right:0;z-index:15;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;text-align:center;font:500 16px var(--serif);background:var(--bg);border-bottom:1px solid var(--line);opacity:0;transform:translateY(-100%);transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 #top.on{opacity:1;transform:none}
-.fhero{width:100%;height:170px;object-fit:cover;border-radius:18px;margin:6px 0 10px;display:block}.ft{position:relative;flex:none;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,var(--card2,#2a231f),#1d1815);display:inline-flex;align-items:center;justify-content:center;font-family:Fraunces,serif;color:var(--mu,#a89c92)}.ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hl-t{background:rgba(224,110,80,.16);color:#f08a6c}.hl-s{background:rgba(110,200,140,.16);color:#7fd49a}.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.fhero{width:100%;height:170px;object-fit:cover;border-radius:18px;margin:6px 0 10px;display:block}.grid3>div{min-width:0}.grid3 input,.grid3 select{min-width:0;width:100%;box-sizing:border-box}.ft{position:relative;flex:none;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,var(--card2,#2a231f),#1d1815);display:inline-flex;align-items:center;justify-content:center;font-family:Fraunces,serif;color:var(--mu,#a89c92)}.ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hl-t{background:rgba(224,110,80,.16);color:#f08a6c}.hl-s{background:rgba(110,200,140,.16);color:#7fd49a}.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
 .tag{font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--mu);margin-left:7px;vertical-align:middle;white-space:nowrap}
 .tag.v{color:var(--ok);border-color:#3b4a33}.tag.n{color:var(--bad);border-color:#5a2f24}.tag.e{color:var(--warn);border-color:#58471f}.tag.est{color:var(--ac2);border-color:#4a4233}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .25s both}
@@ -313,12 +313,20 @@ const KEY="keralafit-v1";
 const blank=()=>({v:1,onboarded:false,profile:{name:"",sex:"f",age:"",height:"",weight:"",target:"",act:1.2,diet:"n",restr:[],cond:[],climate:"hot",sleep:7,times:{}},
  goals:{kcal:0,p:0,c:0,f:0,fib:0,water:2500,auto:true,deficit:0},
  logs:{},water:{},weights:[],habits:{},milestones:[],budget:{amount:0,period:"week",purchases:[]},prices:{},customFoods:[],avail:[],plan:null,shop:{}, ts:0});
-let S=blank();
+let S=blank();setTimeout(()=>{try{syncNotif()}catch(e){}},3000);
 let selDate=today(), tab="home", sub={habits:"weight"};
 let cloud=null, cloudDoc=null, saveT=null, saving=false, dirty=false;
 
 function loadLocal(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);S=Object.assign(blank(),o)}}catch(e){}}
-function persist(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,900)}
+let ntT;
+const NT=()=>Object.assign({on:false,meals:true,water:true,weigh:true,every:2,wd:0,wt:"08:00"},S.notif||{});
+function syncNotif(){if(!window.Native)return;const N=NT(),L=[];
+ if(N.on){const T=Object.assign({},...SLOTS.map(s=>({[s[0]]:s[2]})),S.profile.times||{});
+  if(N.meals)[["bf","Breakfast time","Log your breakfast. A rough estimate is fine."],["s1","Snack time","A fruit or a glass of buttermilk keeps you steady."],["ln","Lunch time","Log your lunch and keep the plate balanced."],["s2","Snack time","Something light, then water."],["dn","Dinner time","Keep dinner lighter and log it."]].forEach((x,i)=>{const[h,m]=T[x[0]].split(":").map(Number);L.push({id:10+i,h,m,title:x[1],text:x[2]})});
+  if(N.water){const lit=(S.goals.water/1000).toFixed(1);let i=0;for(let h=9;h<=21;h+=N.every,i++)L.push({id:30+i,h:Math.floor(h),m:h%1?30:0,title:"Water break",text:"Have a glass of water. Goal today: "+lit+" L."})}
+  if(N.weigh){const[h,m]=N.wt.split(":").map(Number);L.push({id:50,h,m,dow:+N.wd,title:"Weekly weigh-in",text:"Same time, same conditions. Log your weight."})}}
+ try{Native.setReminders(JSON.stringify(L))}catch(e){}}
+function persist(){clearTimeout(ntT);ntT=setTimeout(syncNotif,1200);S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,900)}
 async function pushCloud(){if(!cloudDoc||saving||!dirty)return;saving=true;dirty=false;try{await cloudDoc.set({json:JSON.stringify(S),ts:S.ts})}catch(e){dirty=true}saving=false;if(dirty){saveT=setTimeout(pushCloud,1500)}}
 async function initCloud(){
  try{
@@ -823,6 +831,10 @@ function vMe(){
  <label>Sleep goal (hours)</label><input class="pi" data-k="sleep" type="number" step="0.5" value="${P.sleep||7}">
  <label>Health conditions</label><div class="row wrap">${COND.map(c=>`<span class="chip cd ${P.cond.includes(c[0])?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div>
  <label>Food restrictions</label><div class="row wrap">${RESTR.map(c=>`<span class="chip rs ${P.restr.includes(c[0])?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div></div>
+ <div class="card"><h3>Reminders</h3><div class="sub sm" style="margin-bottom:8px">Gentle nudges on this phone. Nothing leaves your device. Meal reminders follow the meal times below.</div>
+ <div class="row wrap">${[["on","Reminders on"],["meals","Meals"],["water","Water"],["weigh","Weigh-in"]].map(c=>`<span class="chip nt ${NT()[c[0]]?"on":""}" data-k="${c[0]}">${c[1]}</span>`).join("")}</div>
+ <div class="grid3" style="margin-top:6px"><div><label>Water every</label><select id="nwe">${[1,2,3].map(v=>`<option value="${v}" ${NT().every===v?"selected":""}>${v} h</option>`).join("")}</select></div><div><label>Weigh-in day</label><select id="nwd">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d,i)=>`<option value="${i}" ${+NT().wd===i?"selected":""}>${d}</option>`).join("")}</select></div><div><label>Weigh-in time</label><input id="nwt" type="time" value="${NT().wt}"></div></div>
+ <button class="ghost" id="ntest" style="width:100%;margin-top:10px">Send a test notification</button></div>
  <div class="card"><h3>Meal times</h3><div class="grid3">${SLOTS.map(s=>`<div><label>${s[1]}${s[0]==="s2"?" 2":s[0]==="s1"?" 1":""}</label><input class="tm" data-k="${s[0]}" type="time" value="${T[s[0]]}"></div>`).join("")}</div></div>
  <div class="card"><h3>Weight milestones (kg)</h3><input id="ms" value="${S.milestones.join(", ")}"><div class="sub sm" style="margin-top:4px">Comma separated, highest to lowest. The last is your final target.</div><button class="ghost" id="msr" style="margin-top:8px">Reset to defaults</button></div>
  <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}.</div><div class="row wrap" style="margin-top:8px"><button id="exp">Show backup</button><button id="imp">Restore backup</button><button class="danger" id="rst">Reset everything</button></div></div>
@@ -838,6 +850,11 @@ function bMe(){
  on(".ps",i=>{S.profile[i.dataset.k]=i.dataset.n?num(i.value):i.value;re()},"change");
  on(".cd",c=>{const a=S.profile.cond,k=c.dataset.k,i=a.indexOf(k);i>=0?a.splice(i,1):a.push(k);persist();render()});
  on(".rs",c=>{const a=S.profile.restr,k=c.dataset.k,i=a.indexOf(k);i>=0?a.splice(i,1):a.push(k);persist();render()});
+ on(".nt",c=>{const N=NT();N[c.dataset.k]=!N[c.dataset.k];S.notif=N;if(c.dataset.k==="on"&&N.on&&window.Native)Native.askPermission();persist();c.classList.toggle("on",N[c.dataset.k])},"click");
+ $("#nwe").onchange=e=>{S.notif=Object.assign(NT(),{every:+e.target.value});persist()};
+ $("#nwd").onchange=e=>{S.notif=Object.assign(NT(),{wd:+e.target.value});persist()};
+ $("#nwt").onchange=e=>{S.notif=Object.assign(NT(),{wt:e.target.value||"08:00"});persist()};
+ $("#ntest").onclick=()=>{if(!window.Native)return toast("Open in the Android app");Native.askPermission();Native.test();toast("Test sent")};
  on(".tm",i=>{S.profile.times=S.profile.times||{};S.profile.times[i.dataset.k]=i.value;persist()},"change");
  $("#ms").onchange=e=>{const v=e.target.value.split(/[ ,]+/).map(parseFloat).filter(x=>x>0).sort((a,b)=>b-a);if(v.length){S.milestones=v;persist();render()}};
  $("#msr").onclick=()=>{S.milestones=defaultMilestones(startWeight(),num(S.profile.target));persist();render()};
