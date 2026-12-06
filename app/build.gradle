@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
   namespace 'com.keralafit.app'
   compileSdk 35
-  defaultConfig { applicationId "com.keralafit.app"; minSdk 24; targetSdk 35; versionCode 19; versionName "1.18" }
+  defaultConfig { applicationId "com.keralafit.app"; minSdk 24; targetSdk 35; versionCode 22; versionName "1.21" }
   signingConfigs { release { storeFile file("../keralafit.jks"); storePassword "keralafit"; keyAlias "keralafit"; keyPassword "keralafit" } }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
