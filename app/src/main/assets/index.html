@@ -591,13 +591,14 @@ function openAdd(meal,edit){
  meal=meal||guessMeal();addState={q:"",cat:"All"};
  sheet(`<div class="row sp"><h2>Add food</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
  <div class="seg" id="mseg">${MEALS.map(m=>`<button data-m="${m[0]}" class="${m[0]===meal?"on":""}">${m[1]}</button>`).join("")}</div>
+ <div class="row" style="gap:8px;margin:0 0 10px"><button class="ghost" id="mk" style="flex:1;border-style:dashed">+ Custom food</button>${window.Native&&Native.scan?`<button class="ghost" id="sk" style="flex:1;border-style:dashed">Scan packet</button>`:""}</div>
  <input id="fq" placeholder="Search idli, fish curry, guava…" autocomplete="off"><div class="row wrap" style="margin:10px 0;overflow-x:auto;flex-wrap:nowrap" id="fcats">${CATS.map(c=>`<span class="chip ${c==="All"?"on":""}" data-c="${c}" style="white-space:nowrap">${c}</span>`).join("")}</div>
- <div id="fres"></div><button class="ghost" id="mk" style="width:100%;margin-top:8px;border-style:dashed">+ Create dish / custom food</button>`);
+ <div id="fres"></div>`);
  let m=meal;sheet.meal=()=>m;
  document.querySelectorAll("#mseg button").forEach(b=>b.onclick=()=>{m=b.dataset.m;document.querySelectorAll("#mseg button").forEach(x=>x.classList.toggle("on",x===b))});
  $("#fq").oninput=e=>{addState.q=e.target.value;listFoods(m)};
  document.querySelectorAll("#fcats .chip").forEach(c=>c.onclick=()=>{addState.cat=c.dataset.c;document.querySelectorAll("#fcats .chip").forEach(x=>x.classList.toggle("on",x===c));listFoods(m)});
- $("#mk").onclick=()=>createFood(m);listFoods(m)}
+ $("#mk").onclick=()=>createFood(m);const sk=$("#sk");if(sk)sk.onclick=()=>scanSheet(m);listFoods(m)}
 function guessMeal(){const h=new Date().getHours();return h<10?"breakfast":h<15?"lunch":h<18?"snacks":"dinner"}
 function listFoods(meal){
  const q=addState.q.toLowerCase().trim();
@@ -612,15 +613,65 @@ function pickFood(f,meal,edit){
  ${IMGS.has(f.id)?`<img class="fhero" src="img/${f.id}.jpg" alt="" onerror="this.remove()">`:""}<div class="sub sm">${hpill(f)} ${esc(f.sv)} = ${f.g} g · ${f.diet==="v"?"vegetarian":f.diet==="e"?"contains egg":"non-vegetarian"}${f.est?" · <span style='color:var(--pro)'>estimated (homemade recipes vary)</span>":""}</div>
  <div class="grid2"><div><label>Quantity</label><input id="pq" type="number" inputmode="decimal" step="0.25" min="0" value="${q}"></div><div><label>Unit</label><select id="pu">${unitsFor(f).map(x=>`<option value="${x[0]}" ${x[0]===u?"selected":""}>${esc(x[1])}</option>`).join("")}</select></div></div>
  <label>Meal</label><select id="pm">${MEALS.map(x=>`<option value="${x[0]}" ${x[0]===m?"selected":""}>${x[1]}</option>`).join("")}</select>
- <div class="card" id="pn" style="margin:12px 0"></div><button class="pri" id="pok" style="width:100%;padding:13px">${edit?"Save changes":"Add to log"}</button>`);
+ <div class="card" id="pn" style="margin:12px 0"></div><button class="pri" id="pok" style="width:100%;padding:13px">${edit?"Save changes":"Add to log"}</button>${f.custom&&!edit?`<button class="ghost" id="pdel" style="width:100%;margin-top:8px;color:var(--bad,#e5736a)">Delete from my food list</button>`:""}`);
  const upd=()=>{const n=nutOf(f,num($("#pq").value),$("#pu").value);$("#pn").innerHTML=`<div class="row sp"><div class="big">${r0(n.k)}<span class="sm mu"> kcal</span></div><div class="sm mu">${r0(n.g)} g</div></div><div class="grid2 sm" style="margin-top:8px"><span style="color:var(--pro)">Protein ${r1(n.p)} g</span><span style="color:var(--car)">Carbs ${r1(n.c)} g</span><span style="color:var(--fat)">Fat ${r1(n.f)} g</span><span style="color:var(--fib)">Fibre ${r1(n.fb)} g</span></div>`};
  $("#pq").oninput=upd;$("#pu").onchange=upd;upd();
+ const pd=$("#pdel");if(pd)pd.onclick=()=>{const i=S.customFoods.findIndex(x=>x.id===f.id);if(i<0)return;S.customFoods.splice(i,1);persist();closeSheet();toast("Removed from your food list",()=>{S.customFoods.splice(Math.min(i,S.customFoods.length),0,f);persist();toast("Restored")})}
  $("#pok").onclick=()=>{
   const qq=num($("#pq").value),uu=$("#pu").value;if(qq<=0)return toast("Enter a quantity");const n=nutOf(f,qq,uu),mm=$("#pm").value;
   const ent={id:edit?edit.id:uid(),foodId:f.id,name:f.n,meal:mm,q:qq,u:uu,uLabel:uu==="serving"?"serving":uu==="pc"?"pc":uu,k:n.k,p:n.p,c:n.c,f:n.f,fb:n.fb,cost:n.cost,g:n.g};
   const d=edit?selDate:selDate;
   if(edit){S.logs[d]=dayLog(d).map(e=>e.id===edit.id?ent:e)}else{(S.logs[d]=S.logs[d]||[]).push(ent)}
   persist();closeSheet();toast(edit?"Updated":"Added to "+MEALS.find(x=>x[0]===mm)[1]);if(tab!=="log"){tab="log"}render()}}
+/* ================= SCAN PACKET (on-device OCR + barcode) ================= */
+function parseLabel(txt){
+ const t=String(txt).toLowerCase().replace(/(\d),(\d)/g,"$1.$2").replace(/\s+/g," ");
+ const n1=re=>{const m=t.match(re);return m?parseFloat(m[1]):null};
+ let k=n1(/energy[^0-9]{0,12}?(?:kcal|cal)[^0-9]{0,6}(\d+(?:\.\d+)?)/);
+ if(k==null)k=n1(/(?:energy|calories?)[^0-9]{0,20}?(\d+(?:\.\d+)?)\s*k?cal/);
+ if(k==null)k=n1(/(\d+(?:\.\d+)?)\s*kcal/);
+ if(k==null){const kj=n1(/(\d+(?:\.\d+)?)\s*kj/);if(kj!=null)k=Math.round(kj/4.184)}
+ const p=n1(/protein[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
+ const c=n1(/carbohydrates?[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
+ let f=n1(/total fat[^0-9]{0,15}?(\d+(?:\.\d+)?)/);if(f==null)f=n1(/(?<!saturated |trans |mono|poly|unsaturated )fat[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
+ const fb=n1(/(?:dietary )?fib(?:re|er)[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
+ const sv=n1(/serving size[^0-9]{0,15}?(\d+(?:\.\d+)?)\s*(?:g|ml)/)||n1(/per serving[^0-9]{0,8}(\d+(?:\.\d+)?)\s*(?:g|ml)/);
+ return {k,p,c,f,fb,sv,per100:/100\s*(?:g|ml)/.test(t)}}
+function guessName(lines){
+ const L=(lines||[]).filter(l=>/[a-z]{3,}/i.test(l.t)&&!/\d|\b(protein|carbohydrate|carbs?|fat|fibre|fiber|sugars?|energy|kcal|kj|sodium|salt|cholesterol|per 100|serving|calories|saturated|vitamin)\b|net\s*(wt|weight|qty)|ingredient|mfd|best before|batch|price|mrp|nutrition|fssai|www|\.com|storage|keep in/i.test(l.t));
+ if(!L.length)return"";const mh=Math.max(...L.map(l=>l.h));
+ return L.filter(l=>l.h>=mh*.5).sort((a,b)=>a.y-b.y).slice(0,2).map(l=>l.t).join(" ").replace(/\s+/g," ").trim().toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,60)}
+let SC={front:null,back:null,meal:"snacks",open:false};
+function scanSheet(meal){
+ SC={front:null,back:null,meal:meal||"snacks",open:true};
+ const side=(k,t,h)=>`<div class="card" style="margin:10px 0"><div class="row sp"><div><b>${t}</b><div class="sub sm">${h}</div></div><span class="sm mu" id="st_${k}">Not added</span></div>
+  <div class="row" style="margin-top:10px"><button class="chip sc" data-s="${k}" data-src="camera" style="flex:1;text-align:center">Camera</button><button class="chip sc" data-s="${k}" data-src="gallery" style="flex:1;text-align:center">Gallery</button></div></div>`;
+ sheet(`<div class="row sp"><h2>Scan packet</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
+ <div class="sub sm">Add the front (name) and the back (nutrition table), by camera or from your gallery. One side is enough. Photos are read on your phone and never leave it.</div>
+ ${side("front","Front of the packet","Product name and barcode")}${side("back","Back of the packet","Nutrition information table")}<div id="scform"></div>`);
+ on(".sc",b=>{const st=$("#st_"+b.dataset.s);if(st)st.textContent="Opening…";Native.scan(b.dataset.s,b.dataset.src)})}
+window.onScan=function(r){
+ if(!SC.open||!$("#scform"))return;const st=$("#st_"+r.slot);
+ if(r.cancel){if(st)st.textContent=SC[r.slot]?"Added ✓":"Not added";return}
+ if(r.err){if(st)st.textContent="Not added";return toast(r.err)}
+ SC[r.slot]=r;if(st)st.textContent=(r.lines&&r.lines.length?"Read ✓":"No text found");
+ const bc=(r.barcodes||[])[0];
+ if(bc){const ex=S.customFoods.find(f=>f.bc===bc);if(ex){toast("Already in your list");return pickFood(ex,SC.meal)}}
+ scanForm()};
+function scanForm(){
+ const all=[...(SC.back?SC.back.lines||[]:[]),...(SC.front?SC.front.lines||[]:[])];
+ const nut=parseLabel(all.map(l=>l.t).join(" \n")),name=guessName(SC.front?SC.front.lines:all),bc=((SC.front&&SC.front.barcodes||[])[0])||((SC.back&&SC.back.barcodes||[])[0])||"";
+ const v=x=>x==null?"":x;
+ $("#scform").innerHTML=`<div class="card" style="margin:10px 0"><h3>Check and save</h3>
+  ${nut.k==null?'<div class="note warn">Could not find the nutrition table. Enter the values from the packet, or add a clearer photo of the back.</div>':'<div class="note">Detected from the photo. Please check against the packet.</div>'}
+  <label>Name</label><input id="sn" value="${esc(name)}" placeholder="Product name">
+  <div class="grid2"><div><label>Values on the packet are</label><select id="sb"><option value="100" ${nut.per100||!nut.sv?"selected":""}>per 100 g / ml</option><option value="1" ${!nut.per100&&nut.sv?"selected":""}>per serving</option></select></div><div><label>Serving size (g / ml)</label><input id="sg" type="number" inputmode="decimal" value="${v(nut.sv)||100}"></div></div>
+  <div class="grid2"><div><label>Calories</label><input id="sk1" type="number" inputmode="decimal" value="${v(nut.k)}"></div><div><label>Protein g</label><input id="sp" type="number" inputmode="decimal" value="${v(nut.p)}"></div><div><label>Carbs g</label><input id="sc2" type="number" inputmode="decimal" value="${v(nut.c)}"></div><div><label>Fat g</label><input id="sf" type="number" inputmode="decimal" value="${v(nut.f)}"></div><div><label>Fibre g</label><input id="sfb" type="number" inputmode="decimal" value="${v(nut.fb)}"></div><div><label>Barcode</label><input id="sbc" value="${esc(bc)}" placeholder="optional"></div></div>
+  <button class="pri" id="ssv" style="width:100%;padding:13px;margin-top:10px">Add to my food list</button></div>`;
+ $("#ssv").onclick=()=>{const nm=$("#sn").value.trim(),k=num($("#sk1").value);if(!nm)return toast("Name the product");if(k<=0)return toast("Enter the calories");
+  const g=num($("#sg").value)||100,fac=$("#sb").value==="100"?g/100:1;
+  SC.open=false;saveCustom(nm,{k:k*fac,p:num($("#sp").value)*fac,c:num($("#sc2").value)*fac,f:num($("#sf").value)*fac,fb:num($("#sfb").value)*fac},SC.meal,g,$("#sbc").value.trim())}}
+
 function createFood(meal){
  sheet(`<div class="row sp"><h2>Create food / dish</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
  <div class="seg"><button class="on" id="cm1">From ingredients</button><button id="cm2">Enter manually</button></div><div id="cbody"></div>`);
@@ -638,7 +689,7 @@ function createFood(meal){
  const man=()=>{$("#cbody").innerHTML=`<label>Name</label><input id="cn"><div class="grid2"><div><label>Serving size (g)</label><input id="cg" type="number" value="100"></div><div><label>Calories</label><input id="ck" type="number"></div><div><label>Protein (g)</label><input id="cpp" type="number"></div><div><label>Carbs (g)</label><input id="cc" type="number"></div><div><label>Fat (g)</label><input id="cf" type="number"></div><div><label>Fibre (g)</label><input id="cfb" type="number"></div></div><button class="pri" id="cs" style="width:100%;padding:13px;margin-top:12px">Save food</button>`;
   $("#cs").onclick=()=>{const name=$("#cn").value.trim();if(!name||num($("#ck").value)<=0)return toast("Enter a name and calories");saveCustom(name,{k:num($("#ck").value),p:num($("#cpp").value),c:num($("#cc").value),f:num($("#cf").value),fb:num($("#cfb").value)},meal,num($("#cg").value)||100)}};
  $("#cm1").onclick=()=>{$("#cm1").classList.add("on");$("#cm2").classList.remove("on");ing()};$("#cm2").onclick=()=>{$("#cm2").classList.add("on");$("#cm1").classList.remove("on");man()};ing()}
-function saveCustom(name,n,meal,grams){const f=F("c_"+uid(),name,"Snacks","v","1 portion",grams||200,n.k,r1(n.p),r1(n.c),r1(n.f),r1(n.fb),0,0,0,1);f.cat="Curries";f.custom=1;S.customFoods.push(f);persist();pickFood(f,meal)}
+function saveCustom(name,n,meal,grams,bc){const f=F("c_"+uid(),name,"Snacks","v","1 portion",grams||200,n.k,r1(n.p),r1(n.c),r1(n.f),r1(n.fb),0,0,0,1);f.cat="Curries";f.custom=1;if(bc){f.bc=bc;f.est=0}S.customFoods.push(f);persist();pickFood(f,meal)}
 
 /* ================= MEAL PLANNER ================= */
 const C=(id,diet,items,tags)=>({id,diet,items,tags:tags||[]});
