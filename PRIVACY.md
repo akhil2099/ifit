@@ -10,7 +10,7 @@ i fit works entirely on your device.
 - Camera: used only to scan barcodes and photograph packets. Frames are analysed on the device and are not stored.
 - Backup files: "Save backup file" writes a file you choose the location of; "Restore from file" reads one you pick. The app never uploads it.
 - Home-screen widget: shows calories left and water from data already on your phone.
-- Updates: the app checks this project's public GitHub releases (api.github.com / github.com) at most twice a day, or when you tap Check now. It only downloads release information and, if you choose Update, the new app file. Nothing about you or your data is sent. You can turn automatic checks off in Profile > App > Updates. An update installs over the current app, so your data stays on the phone; the app only offers files signed with the same key as the installed app, and Android asks you to confirm every install.
+- Updates: the app checks this project's public GitHub releases (api.github.com) at most twice a day, or when you tap Check now. It only reads release information; nothing about you or your data is sent. You can turn automatic checks off in Profile > App > Updates. If you choose Update, your browser downloads the new app file and Android's installer applies it over the current app (your data stays). The app itself never downloads or installs anything.
 - Food photos are bundled in the app; credits are listed under Profile > App > Photo credits.
 
 The app gives general nutrition information and estimates. It is not medical advice.
