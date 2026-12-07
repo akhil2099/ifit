@@ -238,6 +238,7 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .stm{animation:stm 3.2s ease-in-out infinite;opacity:0}@keyframes stm{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.stm{animation:none;opacity:.4}}
 .hrow .wtot,.hrow .wtot *{font-family:var(--sans)!important}.hrow .wtot{font-size:14px!important}
+.knum{font-size:96px!important;line-height:.95!important}.hbar.seg i{transition:none!important}
 </style>
 </head>
 <body>
@@ -887,9 +888,9 @@ function vHome(){
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
  <section class="hsec top"><div class="hrow"><h2>Calories</h2><span class="wtot"><b>${g.kcal>0?Math.round(sm.k/g.kcal*100):0}%</b> of goal</span></div>
- <div class="wrap2"><div class="bowl">${bowlSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,over)}</div>
- <div class="wside"><div class="knum${over?" over":""}">${r0(Math.abs(left))}</div><div class="wsub">${over?"kcal over your goal":"kcal left today"}</div>
- <div class="wsub2" style="margin-top:12px"><b>${r0(sm.k)}</b> of ${g.kcal} eaten</div>${legend?`<div class="hleg" style="margin-top:10px">${legend}</div>`:""}</div></div>
+ <div class="knum${over?" over":""}" style="margin-top:14px">${r0(Math.abs(left))}</div><div class="wsub">${over?"kcal over your goal":"kcal left today"}</div>
+ <div class="hbar seg" style="margin-top:20px">${seg||`<i style="width:0"></i>`}</div>
+ <div class="hmeta"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg">${legend}</div>`:""}
  <div class="mtbl" style="margin-top:26px">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[1]>x[2]*1.001?"var(--bad)":"var(--ac2)"}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
  <section class="hsec"><div class="hrow"><h2>Water</h2><span class="wtot"><b>${(wat/1000).toFixed(2)}</b> of ${(g.water/1000).toFixed(1)} L</span></div>
  <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
