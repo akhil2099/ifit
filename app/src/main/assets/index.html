@@ -193,6 +193,13 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .mrn{font-size:13px;margin-top:6px}.mrg{font-size:11px;color:var(--mu)}
 .arc{transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion:reduce){.tk{animation:none;opacity:1}}
+
+.hhead h1{font-size:25px!important;line-height:1.15!important;white-space:nowrap}
+.glow{position:absolute;inset:6%;border-radius:50%;pointer-events:none}
+.pulse{animation:pls 2s ease-in-out infinite;filter:drop-shadow(0 0 5px var(--tx))}@keyframes pls{50%{opacity:.35}}
+.stat{text-align:center;font-size:14px;margin-top:10px;color:var(--mu)}.stat.ok{color:var(--ok)}.stat.warn{color:var(--warn)}.stat.bad{color:var(--bad)}
+.dc .hu{font-size:13px}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 </style>
 </head>
 <body>
@@ -790,10 +797,11 @@ function dialSvg(parts,goal,eaten,over,label,big){
  const N=90,C=150,tk=[];let cum=0;const rng=parts.map(p=>{const a=cum;cum+=p.v;return{a,b:cum,c:p.c}});
  for(let i=0;i<N;i++){const mid=(i+.5)/N*Math.max(goal,1),hit=over?{c:"var(--bad)"}:rng.find(r=>mid>=r.a&&mid<r.b),ang=i/N*2*Math.PI-Math.PI/2,co=Math.cos(ang),si=Math.sin(ang),long=i%5===0,r2=140,r1=hit?(long?108:116):(long?124:130);
   tk.push(`<line class="tk" x1="${(C+co*r1).toFixed(1)}" y1="${(C+si*r1).toFixed(1)}" x2="${(C+co*r2).toFixed(1)}" y2="${(C+si*r2).toFixed(1)}" stroke="${hit?hit.c:"var(--trk)"}" stroke-width="${hit?3.4:2}" stroke-linecap="round" style="animation-delay:${(i*14)}ms"/>`)}
- return `<div class="dial"><svg viewBox="0 0 300 300" aria-hidden="true">${tk.join("")}</svg><div class="dc"><div class="hl">${label}</div><div class="num" data-count="${big}">${big}</div><div class="hu">kcal</div></div></div>`}
+ const lit=over?N:Math.round(eaten/Math.max(goal,1)*N),ea=(lit/N)*2*Math.PI-Math.PI/2,dot=(lit>0&&lit<N)?`<circle class="pulse" cx="${(C+Math.cos(ea)*148).toFixed(1)}" cy="${(C+Math.sin(ea)*148).toFixed(1)}" r="4" fill="var(--tx)"/>`:"";
+ return `<div class="dial"><div class="glow" style="background:radial-gradient(circle,${over?"rgba(217,103,74,.16)":"rgba(233,162,59,.12)"},transparent 62%)"></div><svg viewBox="0 0 300 300" aria-hidden="true">${tk.join("")}${dot}</svg><div class="dc"><div class="hl">${label}</div><div class="num" data-count="${big}">${big}</div><div class="hu">kcal · of ${goal}</div></div></div>`}
 function miniRing(v,goal,col,name,unit){
- const f=goal>0?clamp(v/goal,0,1):0,R=27,L=2*Math.PI*R;
- return `<div class="mr"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--trk)" stroke-width="5"/><circle class="arc" cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(f*L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" style="font:600 14px var(--sans);fill:var(--tx)">${r0(v)}</text></svg><div class="mrn">${name}</div><div class="mrg">of ${goal} ${unit}</div></div>`}
+ const f=goal>0?clamp(v/goal,0,1):0,R=27,L=2*Math.PI*R,ov=goal>0&&v>goal*1.001;col=ov?"var(--bad)":col;
+ return `<div class="mr"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--trk)" stroke-width="5"/><circle class="arc" cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(f*L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" style="font:600 14px var(--sans);fill:var(--tx)">${r0(v)}</text></svg><div class="mrn">${name}</div><div class="mrg" style="${ov?"color:var(--bad)":""}">${ov?"+"+r0(v-goal)+" over":"of "+goal+" "+unit}</div></div>`}
 function vHome(){
  const t=today(),sm=sumLog(t),g=S.goals,w=curWeight(),sw=startWeight(),tg=num(S.profile.target),tot=Math.max(0,sw-tg),lost=Math.max(0,sw-w),rem=Math.max(0,w-tg);
  const wat=waterDay(t),left=g.kcal-sm.k,over=left<0;
@@ -810,10 +818,13 @@ function vHome(){
  const rec=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8).map(id=>({f:foodById(id),e:lastE[id]}));
  const recent=rec.length?`<section class="hsec" style="padding-bottom:10px"><div class="hrow"><h2>Log again</h2><span class="mu sm" style="font:13px var(--sans)">tap to add</span></div><div class="rchips">${rec.map(r=>`<button class="rcard" data-id="${esc(r.f.id)}"><span class="rn">${esc(r.f.n.replace(/\s*\(.*\)$/,""))}</span><span class="rk">${r0(nutOf(r.f,r.e.q,r.e.u).k)}</span></button>`).join("")}</div></section>`:"";
  const mac=[["Protein",sm.p,g.p,"var(--pro)"],["Carbs",sm.c,g.c,"var(--car)"],["Fat",sm.f,g.f,"var(--fat)"],["Fibre",sm.fb,g.fib,"var(--fib)"]];
+ const frac=clamp((new Date().getHours()*60+new Date().getMinutes()-360)/(22*60-360),0,1),ratio=g.kcal>0?sm.k/g.kcal:0;
+ const tone=over?"bad":(sm.k===0?"":ratio>frac+.2?"warn":"ok");
+ const msg=sm.k===0?"Nothing logged yet today":over?`${r0(-left)} kcal over your goal`:ratio>frac+.2?`Ahead of pace, ${r0(left)} kcal for the rest of the day`:ratio<frac-.3&&frac>.4?`Behind pace, remember to eat`:`On track, ${r0(left)} kcal to go`;
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
  <section class="hsec top">${dialSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,sm.k,over,over?"Over by":"Left today",r0(Math.abs(left)))}
- <div class="hmeta" style="justify-content:center;gap:28px;margin-top:6px"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg" style="justify-content:center">${legend}</div>`:""}</section>
+ <div class="stat ${tone}">${msg}</div>${legend?`<div class="hleg" style="justify-content:center">${legend}</div>`:""}</section>
  <section class="hsec"><div class="mrings">${mac.map(x=>miniRing(x[1],x[2],x[3],x[0],"g")).join("")}</div></section>
  <section class="hsec"><div class="hrow"><h2>Water</h2><span class="mu" style="font:13px var(--sans)">tap the bottle to add a glass</span></div>
  <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
