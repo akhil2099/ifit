@@ -184,6 +184,15 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .bub{fill:rgba(255,255,255,.55);animation:bub 4.2s ease-in infinite;opacity:0}
 @keyframes bub{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-110px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.wva,.wvb,.bub,.rise{animation:none}}
+
+.dial{position:relative;width:min(100%,300px);margin:6px auto 0;aspect-ratio:1}.dial svg{width:100%;height:100%;display:block}
+.tk{opacity:0;animation:tkin .5s ease-out forwards}@keyframes tkin{from{opacity:0;transform:scale(.96)}to{opacity:1}}
+.dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.dc .num{font:400 76px/1 var(--serif);letter-spacing:-.04em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.mrings{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.mr{display:flex;flex-direction:column;align-items:center}
+.mrn{font-size:13px;margin-top:6px}.mrg{font-size:11px;color:var(--mu)}
+.arc{transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.tk{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -777,6 +786,14 @@ function bottleSvg(f){
  <g clip-path="url(#bc)">${f>0?`<g class="rise"><g transform="translate(0 ${yt})" fill="url(#wg)">${wave(.45,"b")}${wave(.95,"a")}<rect x="0" y="6" width="120" height="200"/></g>${[30,52,72,88].map((x,i)=>`<circle class="bub" cx="${x}" cy="186" r="${2+i%2}" style="animation-delay:${i*.7}s"/>`).join("")}</g>`:""}</g>
  <path d="${P}" fill="none" stroke="var(--tx)" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/><rect x="42" y="2" width="36" height="7" rx="3" fill="var(--tx)" fill-opacity=".55"/>
  <text x="60" y="122" text-anchor="middle" style="font:600 21px var(--sans);letter-spacing:.2px;fill:${f>.62?"#0f1a22":"var(--tx)"}">${pc}%</text></svg>`}
+function dialSvg(parts,goal,eaten,over,label,big){
+ const N=90,C=150,tk=[];let cum=0;const rng=parts.map(p=>{const a=cum;cum+=p.v;return{a,b:cum,c:p.c}});
+ for(let i=0;i<N;i++){const mid=(i+.5)/N*Math.max(goal,1),hit=over?{c:"var(--bad)"}:rng.find(r=>mid>=r.a&&mid<r.b),ang=i/N*2*Math.PI-Math.PI/2,co=Math.cos(ang),si=Math.sin(ang),long=i%5===0,r2=140,r1=hit?(long?108:116):(long?124:130);
+  tk.push(`<line class="tk" x1="${(C+co*r1).toFixed(1)}" y1="${(C+si*r1).toFixed(1)}" x2="${(C+co*r2).toFixed(1)}" y2="${(C+si*r2).toFixed(1)}" stroke="${hit?hit.c:"var(--trk)"}" stroke-width="${hit?3.4:2}" stroke-linecap="round" style="animation-delay:${(i*14)}ms"/>`)}
+ return `<div class="dial"><svg viewBox="0 0 300 300" aria-hidden="true">${tk.join("")}</svg><div class="dc"><div class="hl">${label}</div><div class="num" data-count="${big}">${big}</div><div class="hu">kcal</div></div></div>`}
+function miniRing(v,goal,col,name,unit){
+ const f=goal>0?clamp(v/goal,0,1):0,R=27,L=2*Math.PI*R;
+ return `<div class="mr"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--trk)" stroke-width="5"/><circle class="arc" cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(f*L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" style="font:600 14px var(--sans);fill:var(--tx)">${r0(v)}</text></svg><div class="mrn">${name}</div><div class="mrg">of ${goal} ${unit}</div></div>`}
 function vHome(){
  const t=today(),sm=sumLog(t),g=S.goals,w=curWeight(),sw=startWeight(),tg=num(S.profile.target),tot=Math.max(0,sw-tg),lost=Math.max(0,sw-w),rem=Math.max(0,w-tg);
  const wat=waterDay(t),left=g.kcal-sm.k,over=left<0;
@@ -795,11 +812,9 @@ function vHome(){
  const mac=[["Protein",sm.p,g.p,"var(--pro)"],["Carbs",sm.c,g.c,"var(--car)"],["Fat",sm.f,g.f,"var(--fat)"],["Fibre",sm.fb,g.fib,"var(--fib)"]];
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
- <section class="hsec top"><div class="hl">${over?"Over by":"Left today"}</div>
- <div class="hbig"><span class="num" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</span><span class="hu">kcal</span></div>
- <div class="hbar seg">${seg||`<i style="width:0"></i>`}</div>
- <div class="hmeta"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg">${legend}</div>`:""}</section>
- <section class="hsec"><div class="mtbl">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[3]}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
+ <section class="hsec top">${dialSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,sm.k,over,over?"Over by":"Left today",r0(Math.abs(left)))}
+ <div class="hmeta" style="justify-content:center;gap:28px;margin-top:6px"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg" style="justify-content:center">${legend}</div>`:""}</section>
+ <section class="hsec"><div class="mrings">${mac.map(x=>miniRing(x[1],x[2],x[3],x[0],"g")).join("")}</div></section>
  <section class="hsec"><div class="hrow"><h2>Water</h2><span class="mu" style="font:13px var(--sans)">tap the bottle to add a glass</span></div>
  <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
  <div class="wside"><div class="wnum">${(wat/1000).toFixed(2)}<small> L</small></div><div class="wsub">of ${(g.water/1000).toFixed(1)} L · ${Math.floor(wat/250)} of ${Math.ceil(g.water/250)} glasses</div>
