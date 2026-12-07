@@ -213,6 +213,11 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .dlab{position:relative;height:16px;margin-top:12px}.dlab span{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--mu);white-space:nowrap}
 .dlab span:first-child{transform:translateX(-30%)}.dlab span:last-child{transform:translateX(-75%)}
 .dnext{text-align:center;font-size:13px;color:var(--mu);margin-top:12px}.dnext b{color:var(--tx);font-weight:600}
+
+.kcard{display:flex;align-items:center;gap:22px}.kring{position:relative;flex:none;width:168px;height:168px}.kring svg{width:100%;height:100%;display:block}
+.kc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.kn{font:400 44px/1 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.kl{font-size:12px;color:var(--mu);margin-top:4px}
+.kside{flex:1;min-width:0}.kr{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mu)}.kr b{font:400 24px var(--serif);color:var(--tx)}
+.kside .hleg{flex-direction:column;gap:6px}
 </style>
 </head>
 <body>
@@ -826,6 +831,10 @@ function daySvg(mk,MC){
 function miniRing(v,goal,col,name,unit){
  const f=goal>0?clamp(v/goal,0,1):0,R=27,L=2*Math.PI*R,ov=goal>0&&v>goal*1.001;col=ov?"var(--bad)":col;
  return `<div class="mr"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--trk)" stroke-width="5"/><circle class="arc" cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(f*L).toFixed(1)} ${L.toFixed(1)}" style="--d:${(f*L).toFixed(1)}px;--L:${L.toFixed(1)}px" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" style="font:600 14px var(--sans);fill:var(--tx)">${r0(v)}</text></svg><div class="mrn">${name}</div><div class="mrg" style="${ov?"color:var(--bad)":""}">${ov?"+"+r0(v-goal)+" over":"of "+goal+" "+unit}</div></div>`}
+function ringSvg(parts,goal,over){
+ const R=64,L=2*Math.PI*R,tot=Math.max(goal,parts.reduce((a,p)=>a+p.v,0),1);let off=0;
+ const arcs=parts.map(p=>{const len=p.v/tot*L,d=Math.max(0,len-2);const e=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${over?"var(--bad)":p.c}" stroke-width="13" stroke-dasharray="${d.toFixed(1)} ${(L-d).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 80 80)"/>`;off+=len;return e}).join("");
+ return `<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="${R}" fill="none" stroke="var(--trk)" stroke-width="13"/>${arcs}</svg>`}
 function vHome(){
  const t=today(),sm=sumLog(t),g=S.goals,w=curWeight(),sw=startWeight(),tg=num(S.profile.target),tot=Math.max(0,sw-tg),lost=Math.max(0,sw-w),rem=Math.max(0,w-tg);
  const wat=waterDay(t),left=g.kcal-sm.k,over=left<0;
@@ -848,10 +857,10 @@ function vHome(){
  const msg=sm.k===0?"Nothing logged yet today":over?`${r0(-left)} kcal over your goal`:ratio>frac+.2?`Ahead of pace, ${r0(left)} kcal for the rest of the day`:ratio<frac-.3&&frac>.4?`Behind pace, remember to eat`:`On track, ${r0(left)} kcal to go`;
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
- <section class="hsec top">${dialSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,sm.k,over,dm.l,dm.b,dm.s)}
- ${daySvg(mk,MC)}
- <div class="stat ${tone}">${msg}</div>${legend?`<div class="hleg" style="justify-content:center">${legend}</div>`:""}</section>
- <section class="hsec"><div class="mrings">${mac.map(x=>miniRing(x[1],x[2],x[3],x[0],"g")).join("")}</div></section>
+ <section class="hsec top"><div class="kcard">
+ <div class="kring">${ringSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,over)}<div class="kc"><div class="kn">${r0(Math.abs(left))}</div><div class="kl">${over?"kcal over":"kcal left"}</div></div></div>
+ <div class="kside"><div class="kr"><span>Eaten</span><b>${r0(sm.k)}</b></div><div class="kr"><span>Goal</span><b>${g.kcal}</b></div>${legend?`<div class="hleg" style="margin-top:12px">${legend}</div>`:""}</div></div>
+ <div class="mtbl" style="margin-top:22px">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[1]>x[2]*1.001?"var(--bad)":x[3]}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
  <section class="hsec"><div class="hrow"><h2>Water</h2><span class="mu" style="font:13px var(--sans)">tap the bottle to add a glass</span></div>
  <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
  <div class="wside"><div class="wnum">${(wat/1000).toFixed(2)}<small> L</small></div><div class="wsub">of ${(g.water/1000).toFixed(1)} L · ${Math.floor(wat/250)} of ${Math.ceil(g.water/250)} glasses</div>
