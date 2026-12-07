@@ -158,6 +158,16 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .rn{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}.rk{font-size:12px;color:var(--mu);margin-top:-2px}
 .stk{display:flex;flex:none}.stk .ft{border:2px solid var(--bg);border-radius:50%!important;margin-left:-14px}.stk .ft:first-child{margin-left:0}.stk .ft img{border-radius:50%}
 .mrw{grid-template-columns:auto 1fr auto!important;align-items:center!important}
+
+.rchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rchips .rcard{width:auto;flex-direction:row;align-items:baseline;gap:8px;border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:transparent}
+.rchips .rn{font-size:14px;font-weight:500;min-height:0;display:inline;-webkit-line-clamp:unset}.rchips .rk{font-size:12px;color:var(--mu);margin:0}
+.rchips .rcard:active{background:var(--card2)}
+.wbar{position:relative;height:14px;border-radius:7px;background:var(--trk);overflow:hidden}
+.wbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#5f8ba6,var(--wat));border-radius:7px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.wbar b{position:absolute;inset:0;background-image:linear-gradient(90deg,transparent calc(100% - 2px),var(--bg) calc(100% - 2px));background-repeat:repeat-x}
+.wbtn{display:flex;gap:8px;margin-top:14px;align-items:center}
+.wbtn .chip{padding:9px 14px}.wbtn .main{background:var(--wat);color:#0f1a22;border-color:var(--wat);font-weight:600}
 </style>
 </head>
 <body>
@@ -757,7 +767,7 @@ function vHome(){
  const meals=MEALS.map(([k,n])=>{const it=dayLog(t).filter(e=>e.meal===k);if(!it.length)return"";const th=it.slice(0,3).map(e=>foodById(e.foodId)||{id:e.foodId,n:e.name}).map(f=>ph(f,40)).join("");return `<div class="mrw"><div class="stk">${th}</div><div style="min-width:0"><div class="mn">${n}</div><div class="mtx">${it.map(e=>esc(e.name)).join(", ")}</div></div><div class="mk">${r0(mk[k])}</div></div>`}).join("");
  const cnt={},lastE={};for(let i=0;i<30;i++)dayLog(addDays(t,-i)).forEach(e=>{if(!foodById(e.foodId))return;cnt[e.foodId]=(cnt[e.foodId]||0)+1;if(!lastE[e.foodId])lastE[e.foodId]=e});
  const rec=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8).map(id=>({f:foodById(id),e:lastE[id]}));
- const recent=rec.length?`<section class="hsec" style="padding-bottom:10px"><div class="hrow"><h2>Log again</h2><span class="mu sm" style="font:13px var(--sans)">tap to add</span></div><div class="rstrip">${rec.map(r=>`<button class="rcard" data-id="${esc(r.f.id)}"><div class="rph">${ph(r.f,92)}</div><div class="rn">${esc(r.f.n)}</div><div class="rk">${r0(nutOf(r.f,r.e.q,r.e.u).k)} kcal</div></button>`).join("")}</div></section>`:"";
+ const recent=rec.length?`<section class="hsec" style="padding-bottom:10px"><div class="hrow"><h2>Log again</h2><span class="mu sm" style="font:13px var(--sans)">tap to add</span></div><div class="rchips">${rec.map(r=>`<button class="rcard" data-id="${esc(r.f.id)}"><span class="rn">${esc(r.f.n.replace(/\s*\(.*\)$/,""))}</span><span class="rk">${r0(nutOf(r.f,r.e.q,r.e.u).k)}</span></button>`).join("")}</div></section>`:"";
  const mac=[["Protein",sm.p,g.p,"var(--pro)"],["Carbs",sm.c,g.c,"var(--car)"],["Fat",sm.f,g.f,"var(--fat)"],["Fibre",sm.fb,g.fib,"var(--fib)"]];
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
@@ -766,8 +776,10 @@ function vHome(){
  <div class="hbar seg">${seg||`<i style="width:0"></i>`}</div>
  <div class="hmeta"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg">${legend}</div>`:""}</section>
  <section class="hsec"><div class="mtbl">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[3]}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
- <section class="hsec"><div class="hrow"><h2>Water</h2><span>${(wat/1000).toFixed(2)} <em>/ ${(g.water/1000).toFixed(1)} L</em></span></div><div class="cups" style="margin:6px 0 12px">${cupHtml}</div>
- <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="chip wun" style="padding:7px 11px;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">Undo</button>${[150,250,500].map(n=>`<button class="chip qw" data-ml="${n}" style="padding:7px 11px">+${n} ml</button>`).join("")}</div></section>
+ <section class="hsec"><div class="hrow"><h2>Water</h2><span class="mu" style="font:13px var(--sans)">${wat>=g.water?"Goal reached":(Math.max(0,g.water-wat)/1000).toFixed(2)+" L to go"}</span></div>
+ <div class="hbig" style="margin:8px 0 12px"><span class="num" style="font-size:54px;color:var(--wat)">${(wat/1000).toFixed(2)}</span><span class="hu">of ${(g.water/1000).toFixed(1)} L</span></div>
+ <div class="wbar"><i style="width:${g.water>0?Math.min(100,wat/g.water*100):0}%"></i><b style="background-size:${g.water>0?250/g.water*100:10}% 100%"></b></div>
+ <div class="wbtn"><button class="chip qw main" data-ml="250">+250 ml</button><button class="chip qw" data-ml="150">+150</button><button class="chip qw" data-ml="500">+500</button><button class="chip wun" style="margin-left:auto;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">Undo</button></div></section>
  ${recent}
  <section class="hsec"><div class="hrow"><h2>Eaten today</h2><button class="lnk" id="goLog">Add food</button></div>
  ${meals||'<div class="sub" style="margin:6px 0 2px">Nothing logged yet.</div>'}</section>
