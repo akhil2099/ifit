@@ -174,7 +174,10 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .bottle:active{transform:scale(.97)}
 .wside{flex:1;min-width:0}.wnum{font:400 58px/1 var(--serif);letter-spacing:-.03em;color:var(--wat);font-variant-numeric:tabular-nums}.wnum small{font:15px var(--sans);color:var(--mu);letter-spacing:0}
 .wsub{font-size:13px;color:var(--mu);margin-top:6px}.wleft{font-size:14px;margin:4px 0 14px}
-.wbtn2{display:flex;gap:8px;flex-wrap:wrap}.wbtn2 .chip{padding:9px 13px}.wbtn2 .main{background:var(--wat);color:#0f1a22;border-color:var(--wat);font-weight:600}
+.wbtn2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wbtn2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:9px 0;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--tx);font-family:var(--sans)}
+.wbtn2 b{font:600 17px/1.1 var(--sans);font-variant-numeric:tabular-nums}.wbtn2 span{font-size:11px;color:var(--mu)}
+.wbtn2 .main{background:var(--wat);border-color:var(--wat);color:#0f1a22}.wbtn2 .main span{color:#0f1a22;opacity:.7}
 .wv a,.wva{animation:wvm 3.6s linear infinite}.wvb{animation:wvm 5.4s linear infinite reverse}
 @keyframes wvm{from{transform:translateX(0)}to{transform:translateX(-120px)}}
 .rise{animation:rise 1.3s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(150px)}to{transform:none}}
@@ -773,7 +776,7 @@ function bottleSvg(f){
  <path d="${P}" fill="rgba(127,196,232,.06)"/>
  <g clip-path="url(#bc)">${f>0?`<g class="rise"><g transform="translate(0 ${yt})" fill="url(#wg)">${wave(.45,"b")}${wave(.95,"a")}<rect x="0" y="6" width="120" height="200"/></g>${[30,52,72,88].map((x,i)=>`<circle class="bub" cx="${x}" cy="186" r="${2+i%2}" style="animation-delay:${i*.7}s"/>`).join("")}</g>`:""}</g>
  <path d="${P}" fill="none" stroke="var(--tx)" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/><rect x="42" y="2" width="36" height="7" rx="3" fill="var(--tx)" fill-opacity=".55"/>
- <text x="60" y="${f>.45?125:150}" text-anchor="middle" style="font:500 26px Fraunces,Georgia,serif;fill:#fff;paint-order:stroke;stroke:rgba(10,20,30,.55);stroke-width:4px">${pc}%</text></svg>`}
+ <text x="60" y="122" text-anchor="middle" style="font:600 21px var(--sans);letter-spacing:.2px;fill:${f>.62?"#0f1a22":"var(--tx)"}">${pc}%</text></svg>`}
 function vHome(){
  const t=today(),sm=sumLog(t),g=S.goals,w=curWeight(),sw=startWeight(),tg=num(S.profile.target),tot=Math.max(0,sw-tg),lost=Math.max(0,sw-w),rem=Math.max(0,w-tg);
  const wat=waterDay(t),left=g.kcal-sm.k,over=left<0;
@@ -801,7 +804,7 @@ function vHome(){
  <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
  <div class="wside"><div class="wnum">${(wat/1000).toFixed(2)}<small> L</small></div><div class="wsub">of ${(g.water/1000).toFixed(1)} L · ${Math.floor(wat/250)} of ${Math.ceil(g.water/250)} glasses</div>
  <div class="wleft">${wat>=g.water?"Goal reached. Well done.":(Math.max(0,g.water-wat)/1000).toFixed(2)+" L to go"}</div>
- <div class="wbtn2"><button class="chip qw main" data-ml="250">+250 ml</button><button class="chip qw" data-ml="150">+150</button><button class="chip qw" data-ml="500">+500</button></div>
+ <div class="wbtn2"><button class="qw" data-ml="150"><b>150</b><span>ml</span></button><button class="qw main" data-ml="250"><b>250</b><span>ml</span></button><button class="qw" data-ml="500"><b>500</b><span>ml</span></button></div>
  <button class="lnk wun" style="margin-top:10px;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">Undo last</button></div></div></section>
  ${recent}
  <section class="hsec"><div class="hrow"><h2>Eaten today</h2><button class="lnk" id="goLog">Add food</button></div>
