@@ -83,8 +83,8 @@ public class WaterWidget extends AppWidgetProvider {
     boolean over = goal > 0 && eaten > goal;
     v.setTextViewText(R.id.kcal, goal > 0 ? String.valueOf(Math.abs(goal - eaten)) : "–");
     v.setTextViewText(R.id.sub, goal <= 0 ? "open i fit" : over ? "kcal over" : "kcal left");
-    v.setTextViewText(R.id.water, water + " ml");
-    v.setTextViewText(R.id.wsub, "of " + wgoal + " ml");
+    v.setTextViewText(R.id.water, String.format(Locale.US, "%.2f L", water / 1000f));
+    v.setTextViewText(R.id.wsub, String.format(Locale.US, "of %.1f L", wgoal / 1000f));
     v.setImageViewBitmap(R.id.ring, ring(fk, 0xFFEBA23B));
     v.setImageViewBitmap(R.id.wring, ring(fw, 0xFF7FC4E8));
     Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
