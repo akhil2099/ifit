@@ -473,6 +473,9 @@ function healthNotes(){const P=S.profile,c=P.cond||[],a=[],b=bmi(curWeight()),ag
  if(c.includes("heart"))a.push(["warn","Heart disease: keep salt, ghee, coconut oil and fried food low. Follow your cardiologist's advice and do not start hard exercise without their approval."]);
  if(c.includes("liver"))a.push(["","Fatty liver: cut sugary drinks, sweets and fried food. Gradual weight loss of 5–10% helps. Avoid alcohol."]);
  if(c.includes("gout"))a.push(["","Gout: limit organ meat, red meat, sardines and anchovies. Drink plenty of water and avoid alcohol."]);
+ if(c.includes("kidney")||c.includes("heart"))a.push(["warn","Fluids: your water goal is a general figure. With kidney or heart disease your doctor may set a fluid limit, so ask for yours and enter it under Goals → Water ml."]);
+ if(c.includes("preg"))a.push(["warn","Pregnant or breastfeeding: your target is maintenance plus about 300 kcal, with no deficit. Needs vary by stage, so follow your doctor's guidance."]);
+ if(c.includes("diabetes"))a.push(["","Diabetes: carbohydrates are capped at about 40% of your calories. Keep portions steady through the day and follow your doctor's advice."]);
  if(c.includes("chol"))a.push(["","High cholesterol: prefer fish, pulses and vegetables; keep fried food, egg yolks and coconut oil modest."]);
  return a}
 const healthHtml=()=>healthNotes().map(n=>`<div class="note ${n[0]}">${esc(n[1])}</div>`).join("")+'<div class="sub sm" style="margin:6px 0">i fit gives general guidance and is not medical advice.</div>';
@@ -538,13 +541,17 @@ function calcTargets(w){
  const tdee=bmr*num(P.act||1.2);
  const floor=P.sex==="m"?1500:1200;
  let def=S.goals.deficit||clamp(Math.round(tdee*.18/10)*10,250,500);
- if(age<18||num(P.target)>=w)def=0;
- const kcal=Math.max(floor,Math.round((tdee-def)/10)*10);
+ const cd=P.cond||[],preg=cd.includes("preg");
+ if(age<18||num(P.target)>=w||preg)def=0;
+ const extra=preg?300:0;
+ const kcal=Math.max(floor,Math.round((tdee-def+extra)/10)*10);
  const protein=Math.round(clamp(1.4*w,60,160));
  const fat=Math.round(kcal*.3/9);
- const carbs=Math.max(80,Math.round((kcal-protein*4-fat*9)/4));
- const water=P.climate==="hot"?2800:P.climate==="mild"?2200:2500;
- return {bmr:r0(bmr),tdee:r0(tdee),deficit:r0(tdee-kcal),kcal,p:protein,pr:[Math.round(protein*.92),Math.round(protein*1.06)],c:carbs,f:fat,fib:Math.round(kcal/1000*15)+2,water,floor,def};
+ let fat2=fat,carbs=Math.max(80,Math.round((kcal-protein*4-fat*9)/4));
+ if(cd.includes("diabetes")){carbs=Math.min(carbs,Math.round(kcal*.4/4));fat2=Math.round((kcal-protein*4-carbs*4)/9)}
+ let water=P.climate==="hot"?2800:P.climate==="mild"?2200:2500;
+ water=Math.min(4000,Math.max(water,Math.round(w*33/100)*100)+(num(P.act||1.2)>=1.55?300:0));
+ return {bmr:r0(bmr),tdee:r0(tdee),deficit:r0(Math.max(0,tdee-kcal)),kcal,p:protein,pr:[Math.round(protein*.92),Math.round(protein*1.06)],c:carbs,f:fat2,fib:Math.round(kcal/1000*15)+2,water,floor,def};
 }
 function applyAuto(){const t=calcTargets();const g=S.goals;g.kcal=t.kcal;g.p=t.p;g.c=t.c;g.f=t.f;g.fib=Math.max(25,Math.min(30,t.fib));g.water=g.waterManual?g.water:t.water;g.auto=true}
 const dayLog=d=>S.logs[d]||[];
@@ -1146,7 +1153,7 @@ function bMe(){
  const re=()=>{if(S.goals.auto)applyAuto();persist();render()};
  on(".pi",i=>{S.profile[i.dataset.k]=num(i.value);if(i.dataset.k==="target")S.milestones=defaultMilestones(startWeight(),num(i.value));re()},"change");
  on(".ps",i=>{S.profile[i.dataset.k]=i.dataset.n?num(i.value):i.value;re()},"change");
- on(".cd",c=>{const a=S.profile.cond,k=c.dataset.k,i=a.indexOf(k);i>=0?a.splice(i,1):a.push(k);persist();render()});
+ on(".cd",c=>{const a=S.profile.cond,k=c.dataset.k,i=a.indexOf(k);i>=0?a.splice(i,1):a.push(k);if(S.goals.auto)applyAuto();persist();render()});
  on(".rs",c=>{const a=S.profile.restr,k=c.dataset.k,i=a.indexOf(k);i>=0?a.splice(i,1):a.push(k);persist();render()});
  on(".th",c=>{setTheme(c.dataset.k,true);document.querySelectorAll(".th").forEach(x=>x.classList.toggle("on",x===c))});
  on(".nt",c=>{const N=NT();N[c.dataset.k]=!N[c.dataset.k];S.notif=N;if(c.dataset.k==="on"&&N.on&&window.Native)Native.askPermission();persist();c.classList.toggle("on",N[c.dataset.k])},"click");
