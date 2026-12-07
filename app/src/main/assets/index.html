@@ -335,7 +335,7 @@ const NT=()=>Object.assign({on:false,meals:true,water:true,weigh:true,every:2,wd
 function syncNotif(){if(!window.Native)return;const N=NT(),L=[];
  if(N.on){const T=Object.assign({},...SLOTS.map(s=>({[s[0]]:s[2]})),S.profile.times||{});
   if(N.meals)[["bf","Breakfast time","Log your breakfast. A rough estimate is fine."],["s1","Snack time","A fruit or a glass of buttermilk keeps you steady."],["ln","Lunch time","Log your lunch and keep the plate balanced."],["s2","Snack time","Something light, then water."],["dn","Dinner time","Keep dinner lighter and log it."]].forEach((x,i)=>{const[h,m]=T[x[0]].split(":").map(Number);L.push({id:10+i,h,m,title:x[1],text:x[2]})});
-  if(N.water){const lit=(S.goals.water/1000).toFixed(1);let i=0;for(let h=9;h<=21;h+=N.every,i++)L.push({id:30+i,h:Math.floor(h),m:h%1?30:0,title:"Water break",text:"Have a glass of water. Goal today: "+lit+" L."})}
+  if(N.water){const lit=Math.round(S.goals.water);let i=0;for(let h=9;h<=21;h+=N.every,i++)L.push({id:30+i,h:Math.floor(h),m:h%1?30:0,title:"Water break",text:"Have a glass of water. Goal today: "+lit+" ml."})}
   if(N.weigh){const[h,m]=N.wt.split(":").map(Number);L.push({id:50,h,m,dow:+N.wd,title:"Weekly weigh-in",text:"Same time, same conditions. Log your weight."})}}
  try{Native.setReminders(JSON.stringify(L))}catch(e){}}
 let wsT;
@@ -554,7 +554,7 @@ function vHome(){
  <section class="sec first"><div class="cap">${left<0?"Over today's target by":"Calories left today"}</div>
  <div class="numrow"><span class="num" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</span><span class="of">kcal<br>${r0(sm.k)} eaten of ${g.kcal}</span></div>${pbar(sm.k,g.kcal,left<0?"var(--bad)":"var(--ac)")}
  <div class="macros">${[["Protein",sm.p,g.p,"var(--pro)"],["Carbs",sm.c,g.c,"var(--car)"],["Fat",sm.f,g.f,"var(--fat)"],["Fibre",sm.fb,g.fib,"var(--fib)"]].map(x=>`<div class="mrow"><span>${x[0]}</span>${pbar(x[1],x[2],x[3])}<span>${r0(x[1])}<small> / ${x[2]} g</small></span></div>`).join("")}</div></section>
- <section class="sec"><div class="mtitle"><h2>Water</h2><span class="mu sm">${(wat/1000).toFixed(2)} of ${(g.water/1000).toFixed(1)} L</span></div><div class="cups" style="margin:2px 0 10px">${cupHtml}</div>
+ <section class="sec"><div class="mtitle"><h2>Water</h2><span class="mu sm">${Math.round(wat)} of ${Math.round(g.water)} ml</span></div><div class="cups" style="margin:2px 0 10px">${cupHtml}</div>
  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="chip wun" style="padding:7px 10px;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">↶ Undo</button>${[150,250,500].map(n=>`<button class="chip qw" data-ml="${n}" style="padding:7px 10px">+${n}</button>`).join("")}</div></section>
  <section class="sec"><div class="mtitle"><h2>Today</h2><span class="mu sm">${comp}% of daily goals</span></div>
  ${meals||'<div class="sub" style="margin:4px 0 6px">Nothing logged yet. Start with breakfast.</div>'}<button class="pri" id="goLog" style="width:100%;margin-top:12px;padding:13px">Log food</button></section>
@@ -880,11 +880,11 @@ function vHabits(){
  if(s==="water"){
   const wat=waterDay(t),g=S.goals;
   const days=[...Array(7)].map((_,i)=>addDays(t,i-6));
-  return `<h1>Progress</h1>${tabs}<div class="card" style="text-align:center">${ring(wat,g.water,170,"#7fa3b8",(wat/1000).toFixed(2)+" L","of "+(g.water/1000).toFixed(1)+" L",14)}
+  return `<h1>Progress</h1>${tabs}<div class="card" style="text-align:center">${ring(wat,g.water,170,"#7fa3b8",Math.round(wat)+" ml","of "+Math.round(g.water)+" ml",14)}
   <div class="row wrap" style="justify-content:center;margin-top:12px">${[150,250,500,750].map(n=>`<button class="chip qw" data-ml="${n}">+${n} ml</button>`).join("")}</div>
   <div class="row" style="margin-top:10px"><input id="cw" type="number" inputmode="numeric" placeholder="Custom ml"><button class="pri" id="cwa">Add</button><button id="wun">Undo</button></div>${(S.water[t]||[]).length?`<div style="text-align:right;margin-top:6px"><button class="ghost danger wclr" style="padding:4px 6px;font-size:13px">Clear today</button></div>`:""}</div>
   <div class="card"><h3>Last 7 days</h3><div class="row" style="align-items:flex-end;height:110px;gap:6px">${days.map(d=>{const v=waterDay(d),h=clamp(v/g.water*100,2,100);return `<div style="flex:1;text-align:center"><div style="height:${h}%;background:${v>=g.water*.9?"var(--ok)":"var(--wat)"};opacity:${v?1:.2};border-radius:6px 6px 2px 2px;min-height:3px"></div><div class="sm mu" style="margin-top:4px">${new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"narrow"})}</div></div>`}).join("")}</div>
-  ${days.slice().reverse().map(d=>`<div class="item sm"><span>${fmtDate(d)}</span><span>${(waterDay(d)/1000).toFixed(2)} L</span></div>`).join("")}</div>
+  ${days.slice().reverse().map(d=>`<div class="item sm"><span>${fmtDate(d)}</span><span>${Math.round(waterDay(d))} ml</span></div>`).join("")}</div>
   <div class="note">2–3 L is typical; needs rise in hot weather, with activity, or breastfeeding. Adjust in Profile. If you have kidney or heart conditions, follow your doctor's fluid advice.</div>`}
  if(s==="budget")return vBudget(tabs);
  const days=[...Array(7)].map((_,i)=>addDays(t,i-6)),h=S.habits[t]||{};
