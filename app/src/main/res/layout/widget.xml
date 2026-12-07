@@ -1,18 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/widget_bg" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="12dp" android:paddingBottom="12dp" android:gravity="center_vertical">
-  <FrameLayout android:id="@+id/left" android:layout_width="92dp" android:layout_height="92dp">
-    <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
-      <TextView android:id="@+id/kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#F7F1E8" android:textSize="24sp" android:textStyle="bold" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"/>
-      <TextView android:id="@+id/sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="kcal left" android:textColor="#A89F94" android:textSize="10sp" android:includeFontPadding="false" android:layout_marginTop="2dp"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/widget_bg" android:paddingLeft="14dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:gravity="center_vertical">
+  <LinearLayout android:id="@+id/left" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:layout_width="46dp" android:layout_height="46dp">
+      <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent"/>
+      <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_flame"/>
+    </FrameLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginLeft="10dp">
+      <TextView android:id="@+id/kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#F7F1E8" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"/>
+      <TextView android:id="@+id/sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="kcal left" android:textColor="#A89F94" android:textSize="11sp" android:includeFontPadding="false" android:layout_marginTop="2dp" android:maxLines="1"/>
     </LinearLayout>
-  </FrameLayout>
-  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="16dp" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
-      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="WATER" android:textColor="#7FA8C0" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.12"/>
-      <TextView android:id="@+id/water" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#F7F1E8" android:textSize="14sp" android:fontFamily="sans-serif-medium"/>
+  </LinearLayout>
+  <ImageView android:layout_width="1dp" android:layout_height="30dp" android:background="#38322B" android:layout_marginRight="12dp"/>
+  <LinearLayout android:id="@+id/mid" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:layout_width="46dp" android:layout_height="46dp">
+      <ImageView android:id="@+id/wring" android:layout_width="match_parent" android:layout_height="match_parent"/>
+      <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_drop"/>
+    </FrameLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginLeft="10dp">
+      <TextView android:id="@+id/water" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#F7F1E8" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"/>
+      <TextView android:id="@+id/wsub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A89F94" android:textSize="11sp" android:includeFontPadding="false" android:layout_marginTop="2dp" android:maxLines="1"/>
     </LinearLayout>
-    <ProgressBar android:id="@+id/wbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="7dp" android:layout_marginBottom="12dp" android:max="100" android:progress="30" android:indeterminate="false" android:progressDrawable="@drawable/widget_bar"/>
-    <TextView android:id="@+id/add" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center" android:text="+ 250 ml" android:textColor="#14110F" android:textStyle="bold" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:background="@drawable/widget_btn_bg"/>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/add" android:layout_width="wrap_content" android:layout_height="44dp" android:orientation="horizontal" android:gravity="center" android:background="@drawable/widget_btn_bg" android:paddingLeft="14dp" android:paddingRight="16dp">
+    <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_plus"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="250" android:textColor="#14110F" android:textSize="15sp" android:textStyle="bold" android:fontFamily="sans-serif-medium" android:layout_marginLeft="4dp"/>
   </LinearLayout>
 </LinearLayout>
