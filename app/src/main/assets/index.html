@@ -301,6 +301,11 @@ F("eggwhites","Egg whites (2)","Eggs & Meat","e","2 whites",66,34,7,0.5,0,0,0,0,
 F("eggmasala","Egg masala curry","Curries","e","1 cup (2 eggs)",200,260,14,9,19,1.5,0,200,18,1,"egg"),
 F("eggfriedrice","Egg fried rice","Restaurant","e","1 plate",300,460,14,62,17,2,0,0,110,1,"egg"),
 F("eggnoodles","Egg noodles (Chinese style)","Restaurant","e","1 plate",300,480,16,66,17,3,0,0,110,1,"egg"),
+F("omelette2","Omelette (2 eggs)","Eggs & Meat","e","1 omelette",110,210,13,2,16,.2,110,0,16,1,"egg"),
+F("masalaomelette","Masala omelette (2 eggs, onion, chilli)","Eggs & Meat","e","1 omelette",130,235,13.5,4,18,.6,130,0,18,1,"egg"),
+F("cheeseomelette","Cheese omelette (2 eggs)","Eggs & Meat","e","1 omelette",130,290,18,2,23,.2,130,0,26,1,"egg"),
+F("vegomelette","Vegetable omelette (2 eggs)","Eggs & Meat","e","1 omelette",150,230,14,5,17,1,150,0,20,1,"egg"),
+F("eggwhiteomelette","Egg white omelette (3 whites)","Eggs & Meat","e","1 omelette",100,75,11,1,3,0,100,0,14,1,"egg"),
 F("breadomelette","Bread omelette (2 slices)","Snacks","e","1 sandwich",150,300,12,28,16,1.5,0,0,30,1,"egg"),
 F("chickenroast","Chicken roast (Kerala masala)","Eggs & Meat","n","1 serving",150,260,24,6,16,1,0,0,40,1),
 F("chickenstew","Chicken stew (coconut milk)","Curries","n","1 cup",200,300,20,8,21,1.5,0,200,45,1),
@@ -757,7 +762,8 @@ function openAdd(meal,edit){
 function guessMeal(){const h=new Date().getHours();return h<10?"breakfast":h<15?"lunch":h<18?"snacks":"dinner"}
 function listFoods(meal){
  const q=addState.q.toLowerCase().trim();
- let l=allFoods().filter(f=>(addState.cat==="All"||f.cat===addState.cat)&&(!q||f.n.toLowerCase().includes(q)||f.cat.toLowerCase().includes(q)));
+ const skel=t=>t.toLowerCase().replace(/[^a-z]/g,"").replace(/[aeiouy]/g,"").replace(/(.)\1+/g,"$1"),qs=skel(q||"");
+ let l=allFoods().filter(f=>(addState.cat==="All"||f.cat===addState.cat)&&(!q||f.n.toLowerCase().includes(q)||f.cat.toLowerCase().includes(q)||(qs.length>=3&&skel(f.n).includes(qs))));
  const rec=Object.values(S.logs).flat().map(e=>e.foodId);const cnt={};rec.forEach(i=>cnt[i]=(cnt[i]||0)+1);
  l.sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.n.localeCompare(b.n));
  $("#fres").innerHTML=l.map(f=>`<div class="item pf" data-id="${f.id}" style="cursor:pointer">${ph(f,52)}<div style="min-width:0;flex:1"><div>${esc(f.n)}<span class="tag ${f.diet}">${f.diet==="v"?"veg":f.diet==="e"?"egg":"non-veg"}</span>${hpill(f)}${f.est?'<span class="tag est">est.</span>':""}</div><div class="sub sm">${esc(f.sv)} · P ${f.p} C ${f.c} F ${f.f} · fibre ${f.fb}</div></div><b>${r0(f.k)}<span class="sm mu"> kcal</span></b></div>`).join("")||'<div class="sub" style="padding:14px 0">No match. Create your own dish below.</div>';
