@@ -233,6 +233,11 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .wleft{color:var(--mu);margin:2px 0 14px}
 .wbtn2 button{padding:8px 0;border-radius:12px}.wbtn2 b{font-size:16px}
 .wtot{font-family:var(--sans)}.mrw .mk{font:600 18px var(--sans)!important;font-variant-numeric:tabular-nums}
+
+.bowl{flex:none;line-height:0}.knum{font:400 64px/1 var(--serif);letter-spacing:-.035em;font-variant-numeric:tabular-nums}.knum.over{color:var(--bad)}
+.stm{animation:stm 3.2s ease-in-out infinite;opacity:0}@keyframes stm{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.stm{animation:none;opacity:.4}}
+.hrow .wtot,.hrow .wtot *{font-family:var(--sans)!important}.hrow .wtot{font-size:14px!important}
 </style>
 </head>
 <body>
@@ -846,6 +851,15 @@ function daySvg(mk,MC){
 function miniRing(v,goal,col,name,unit){
  const f=goal>0?clamp(v/goal,0,1):0,R=27,L=2*Math.PI*R,ov=goal>0&&v>goal*1.001;col=ov?"var(--bad)":col;
  return `<div class="mr"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--trk)" stroke-width="5"/><circle class="arc" cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(f*L).toFixed(1)} ${L.toFixed(1)}" style="--d:${(f*L).toFixed(1)}px;--L:${L.toFixed(1)}px" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" style="font:600 14px var(--sans);fill:var(--tx)">${r0(v)}</text></svg><div class="mrn">${name}</div><div class="mrg" style="${ov?"color:var(--bad)":""}">${ov?"+"+r0(v-goal)+" over":"of "+goal+" "+unit}</div></div>`}
+function bowlSvg(parts,goal,over){
+ const B=128,T=34,H=B-T,tot=parts.reduce((a,p)=>a+p.v,0),f=over?1:clamp(tot/Math.max(goal,1),0,1),P="M8 30H152C152 100 120 128 80 128C40 128 8 100 8 30Z";
+ let cum=0;const L=parts.map(p=>{cum+=p.v;return{c:over?"#d9674a":p.c,y:B-(over?1:clamp(cum/Math.max(goal,1),0,1))*H}}).reverse();
+ const wave=(c,y,i)=>`<g transform="translate(0 ${y.toFixed(1)})" fill="${c}"><g class="wv${i%2?"b":"a"}"><path d="M0 0Q30 -5 60 0T120 0T180 0T240 0T300 0V160H0Z"/></g></g>`;
+ const steam=!over&&tot>0?[52,80,108].map((x,i)=>`<path class="stm" d="M${x} 24c-6-6 6-10 0-18" fill="none" stroke="var(--tx)" stroke-opacity=".35" stroke-width="2" stroke-linecap="round" style="animation-delay:${i*.8}s"/>`).join(""):"";
+ return `<svg viewBox="0 0 160 140" width="150" height="131" aria-hidden="true"><defs><clipPath id="bwc"><path d="${P}"/></clipPath></defs>
+ <path d="${P}" fill="rgba(233,162,59,.04)"/>
+ <g clip-path="url(#bwc)">${f>0?`<g class="rise">${L.map((l,i)=>wave(l.c,l.y,i)).join("")}</g>`:""}</g>
+ <path d="${P}" fill="none" stroke="var(--tx)" stroke-opacity=".3" stroke-width="2" stroke-linejoin="round"/>${steam}</svg>`}
 function ringSvg(parts,goal,over){
  const R=64,L=2*Math.PI*R,tot=Math.max(goal,parts.reduce((a,p)=>a+p.v,0),1);let off=0;
  const arcs=parts.map(p=>{const len=p.v/tot*L,d=Math.max(0,len-2);const e=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${over?"var(--bad)":p.c}" stroke-width="10" stroke-dasharray="${d.toFixed(1)} ${(L-d).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 80 80)"/>`;off+=len;return e}).join("");
@@ -872,10 +886,11 @@ function vHome(){
  const msg=sm.k===0?"Nothing logged yet today":over?`${r0(-left)} kcal over your goal`:ratio>frac+.2?`Ahead of pace, ${r0(left)} kcal for the rest of the day`:ratio<frac-.3&&frac>.4?`Behind pace, remember to eat`:`On track, ${r0(left)} kcal to go`;
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
- <section class="hsec top"><div class="kcard">
- <div class="kring">${ringSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,over)}<div class="kc"><div class="kn">${r0(Math.abs(left))}</div><div class="kl">${over?"kcal over":"kcal left"}</div></div></div>
- <div class="kside"><div class="k2"><div><span>Eaten</span><b>${r0(sm.k)}</b></div><div><span>Goal</span><b>${g.kcal}</b></div></div>${legend?`<div class="hleg">${legend}</div>`:""}</div></div>
- <div class="mtbl" style="margin-top:22px">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[1]>x[2]*1.001?"var(--bad)":"var(--ac2)"}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
+ <section class="hsec top"><div class="hrow"><h2>Calories</h2><span class="wtot"><b>${g.kcal>0?Math.round(sm.k/g.kcal*100):0}%</b> of goal</span></div>
+ <div class="wrap2"><div class="bowl">${bowlSvg(MEALS.filter(([k])=>mk[k]>0).map(([k])=>({v:mk[k],c:MC[k]})),g.kcal,over)}</div>
+ <div class="wside"><div class="knum${over?" over":""}">${r0(Math.abs(left))}</div><div class="wsub">${over?"kcal over your goal":"kcal left today"}</div>
+ <div class="wsub2" style="margin-top:12px"><b>${r0(sm.k)}</b> of ${g.kcal} eaten</div>${legend?`<div class="hleg" style="margin-top:10px">${legend}</div>`:""}</div></div>
+ <div class="mtbl" style="margin-top:26px">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[1]>x[2]*1.001?"var(--bad)":"var(--ac2)"}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
  <section class="hsec"><div class="hrow"><h2>Water</h2><span class="wtot"><b>${(wat/1000).toFixed(2)}</b> of ${(g.water/1000).toFixed(1)} L</span></div>
  <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
  <div class="wside"><div class="wsub2"><b>${Math.floor(wat/250)}</b> of ${Math.ceil(g.water/250)} glasses</div><div class="wleft">${wat>=g.water?"Goal reached":(Math.max(0,g.water-wat)/1000).toFixed(2)+" L to go"}</div>
