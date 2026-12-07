@@ -239,6 +239,17 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 @media (prefers-reduced-motion:reduce){.stm{animation:none;opacity:.4}}
 .hrow .wtot,.hrow .wtot *{font-family:var(--sans)!important}.hrow .wtot{font-size:14px!important}
 .knum{font-size:96px!important;line-height:.95!important}.hbar.seg i{transition:none!important}
+.uhero{display:flex;gap:14px;align-items:center;margin:4px 0 14px}.ulogo{width:58px;height:58px;border-radius:16px;background:linear-gradient(145deg,var(--ac),#c97b1e);display:flex;align-items:center;justify-content:center;position:relative;flex:none;box-shadow:0 8px 22px rgba(233,162,59,.3)}
+.ulogo span{font:600 30px var(--serif,Georgia,serif);color:var(--onac)}.ulogo i{position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:var(--ok);border:3px solid var(--bg2)}
+.ukick{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ac);font-weight:600}.uttl{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:2px 0}
+.usafe{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(155,185,138,.1);border:1px solid rgba(155,185,138,.35);color:var(--ok);font-size:13.5px;line-height:1.45}.usafe span{color:var(--tx)}.usafe svg{flex:none;margin-top:1px}
+.unotes{margin:0 0 6px;padding:0;list-style:none}.unotes li{position:relative;padding:5px 0 5px 18px;font-size:14px;line-height:1.45;color:var(--tx)}.unotes li:before{content:"";position:absolute;left:3px;top:12px;width:6px;height:6px;border-radius:50%;background:var(--ac)}.unotes li.uh{padding-left:0;font-weight:600;color:var(--mu);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}.unotes li.uh:before{display:none}
+#uact{margin-top:16px}.ubig{width:100%;padding:14px;font-size:16px;border-radius:14px}.ubig[disabled]{opacity:.4}
+.uprog{position:relative;width:76px;height:76px;margin:4px auto 10px}.uprog b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-variant-numeric:tabular-nums}#uring{transition:stroke-dasharray .15s linear}
+.ustat{text-align:center;font-size:13.5px;color:var(--mu);font-variant-numeric:tabular-nums}.ubar{height:4px;border-radius:2px;background:var(--trk);margin-top:10px;overflow:hidden}.ubar i{display:block;height:100%;width:0;background:var(--ac);transition:width .15s linear}
+.udone{display:flex;gap:12px;align-items:center;margin-bottom:12px}.uok{width:50px;height:50px;border-radius:50%;background:var(--ok);color:#10180c;display:flex;align-items:center;justify-content:center;flex:none;animation:uok .5s cubic-bezier(.2,.9,.3,1.3) both}@keyframes uok{from{transform:scale(0)}to{transform:none}}
+.ustep{padding:12px 14px;border:1px dashed var(--line);border-radius:14px;margin-bottom:12px}.uver{font-size:12.5px;color:var(--mu);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-variant-numeric:tabular-nums}
+.uspin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ac);margin-right:7px;vertical-align:-2px;animation:usp .8s linear infinite}@keyframes usp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -1349,7 +1360,7 @@ function vMe(){
  <div class="grid2" style="margin-top:6px"><div><label>Water every</label><select id="nwe">${[1,2,3].map(v=>`<option value="${v}" ${NT().every===v?"selected":""}>${v} h</option>`).join("")}</select></div><div><label>Weigh-in day</label><select id="nwd">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d,i)=>`<option value="${i}" ${+NT().wd===i?"selected":""}>${d}</option>`).join("")}</select></div><div><label>Weigh-in time</label><input id="nwt" type="time" value="${NT().wt}"></div></div>
  <button class="ghost" id="ntest" style="width:100%;margin-top:10px">Send a test notification</button></div>
  <div class="card"><h3>Meal times</h3><div class="grid2">${SLOTS.map(s=>`<div><label>${s[1]}${s[0]==="s2"?" 2":s[0]==="s1"?" 1":""}</label><input class="tm" data-k="${s[0]}" type="time" value="${T[s[0]]}"></div>`).join("")}</div></div>
-`,app:` <div class="card"><h3>Appearance</h3><div class="row wrap">${THEMES.map(t=>`<span class="chip th ${(document.documentElement.dataset.t||"dark")===t[0]?"on":""}" data-k="${t[0]}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};border:1px solid #888;margin-right:8px;vertical-align:-1px"></i>${t[1]}</span>`).join("")}</div></div>
+`,app:` ${updCardHtml()}<div class="card"><h3>Appearance</h3><div class="row wrap">${THEMES.map(t=>`<span class="chip th ${(document.documentElement.dataset.t||"dark")===t[0]?"on":""}" data-k="${t[0]}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};border:1px solid #888;margin-right:8px;vertical-align:-1px"></i>${t[1]}</span>`).join("")}</div></div>
  <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}. ${window.Native&&Native.mirror?"A full copy (including your own foods) is also kept automatically in Downloads as ifit-auto-backup.json, so it survives an uninstall.":""} You have ${(S.customFoods||[]).length} own foods and ${Object.keys(S.logs||{}).length} logged days.</div><div class="row wrap" style="margin-top:8px">${window.Native&&Native.saveBackup?`<button class="pri" id="sbf">Save backup file</button><button id="rbf">Restore from file</button>`:""}<button id="exp">Copy as text</button><button id="imp">Paste backup</button><button class="danger" id="rst">Reset everything</button></div></div>
  <div class="card"><h3>Photo credits</h3><details><summary class="sub sm" style="cursor:pointer">Food photos from Wikimedia Commons (open licences). Tap to view credits.</summary><div class="sub sm" style="line-height:1.55;margin-top:8px">${Object.keys(CREDITS).map(id=>`${esc((FOODS.find(f=>f.id===id)||{}).n||id)}: ${esc(CREDITS[id][0])}, ${esc(CREDITS[id][1])}`).join("<br>")}</div></details></div>
  <div class="card"><h3>Good to know</h3><div class="sub sm" style="line-height:1.6">• Fat can't be burned from the belly alone — overall body-fat loss gradually trims the waist.<br>• Targets use the Mifflin-St Jeor formula and update when your weight changes. They are estimates.<br>• Food values are averages; homemade Kerala dishes vary with oil and recipe.<br>• We don't recommend crash diets, supplements or medication. Talk to your doctor for medical advice.</div></div>`};
@@ -1384,14 +1395,70 @@ function bMe(){
  $("#exp").onclick=()=>sheet(`<h2>Backup</h2><div class="sub sm">Copy this text and keep it somewhere safe.</div><textarea id="bk" rows="8" readonly>${esc(JSON.stringify(S))}</textarea><div class="row" style="margin-top:10px"><button class="pri" id="cp1">Copy</button><button onclick="closeSheet()">Close</button></div>`);
  document.addEventListener("click",function h(e){if(e.target&&e.target.id==="cp1"){const t=$("#bk");t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast("Copied"),()=>toast("Select the text and copy manually"))}catch(x){toast("Select the text and copy manually")}}if(!$("#bk"))document.removeEventListener("click",h)});
  $("#imp").onclick=()=>{sheet(`<h2>Restore backup</h2><textarea id="ib" rows="8" placeholder="Paste backup text"></textarea><div class="row" style="margin-top:10px"><button class="pri" id="ibo">Restore</button><button onclick="closeSheet()">Cancel</button></div>`);$("#ibo").onclick=()=>{try{const o=JSON.parse($("#ib").value);if(!o||!o.profile||!o.goals)throw 0;S=Object.assign(blank(),o);persist();closeSheet();render();toast("Restored")}catch(e){toast("That doesn't look like a valid backup")}}};
- $("#rst").onclick=()=>{sheet(`<h2>Reset everything?</h2><div class="sub">All profile, logs and weights on this device will be deleted. This can't be undone.</div><div class="row" style="margin-top:12px"><button class="danger" id="rst2">Yes, delete</button><button onclick="closeSheet()">Cancel</button></div>`);$("#rst2").onclick=()=>{S=blank();persist();closeSheet();render()}}}
+ bUpd();$("#rst").onclick=()=>{sheet(`<h2>Reset everything?</h2><div class="sub">All profile, logs and weights on this device will be deleted. This can't be undone.</div><div class="row" style="margin-top:12px"><button class="danger" id="rst2">Yes, delete</button><button onclick="closeSheet()">Cancel</button></div>`);$("#rst2").onclick=()=>{S=blank();persist();closeSheet();render()}}}
 
 /* ================= boot ================= */
 (function(){const s=document.getElementById("splash");if(!s)return;const t0=performance.now();
  const hide=()=>{s.classList.add("out");setTimeout(()=>s.remove(),550)};
  const go=()=>setTimeout(hide,Math.max(0,2700-(performance.now()-t0)));
  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)})();
-loadLocal();if(S.onboarded&&window.Native&&Native.mirror)try{Native.mirror(JSON.stringify(S))}catch(e){}render();initCloud();
+/* ================= updates (GitHub releases; data is never touched) ================= */
+const UPK="ifit-upd";let UPD=null,updPhase="",updManual=false;
+const updCfg=()=>{try{return Object.assign({auto:true,last:0,snooze:{}},JSON.parse(localStorage.getItem(UPK)||"{}"))}catch(e){return{auto:true,last:0,snooze:{}}}};
+const updSave=c=>{try{localStorage.setItem(UPK,JSON.stringify(c))}catch(e){}};
+const canUpd=()=>!!(window.Native&&Native.checkUpdate);
+const appVer=()=>{try{return Native.appVersion()}catch(e){return""}};
+const mb=b=>(b/1048576).toFixed(b>=10485760?0:1)+" MB";
+function agoTxt(ts){if(!ts)return"never";const m=Math.round((Date.now()-ts)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"}
+function notesHtml(md){const L=String(md||"").replace(/\r/g,"").split("\n").map(x=>x.trim()).filter(x=>x&&!/^#+\s*$/.test(x));if(!L.length)return'<div class="sub sm">Bug fixes and improvements.</div>';
+ const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>").replace(/\[(.+?)\]\(.+?\)/g,"$1");
+ return'<ul class="unotes">'+L.slice(0,12).map(x=>/^#+\s/.test(x)?`<li class="uh">${inl(x.replace(/^#+\s*/,""))}</li>`:`<li>${inl(x.replace(/^[-*•]\s*/,""))}</li>`).join("")+"</ul>"}
+function updCheck(manual){if(!canUpd()){if(manual)toast("Updates work in the Android app");return}updManual=manual;if(manual)updPhase="checking";refreshUpdCard();try{Native.checkUpdate()}catch(e){}}
+window.onUpdate=r=>{const c=updCfg();c.last=Date.now();updSave(c);UPD=r;if(updPhase==="checking")updPhase="";
+ if(r.err){if(updManual)toast(/resolve|connect|timeout|Unable|failed to connect/i.test(r.err)?"No internet. Try again when you're online.":"Couldn't check: "+r.err);refreshUpdCard();return}
+ if(r.newer){const sn=c.snooze[r.latest]||0;if(updManual||Date.now()>sn)updSheet()}else if(updManual)toast("You have the latest version ("+r.current+")");
+ refreshUpdCard()};
+function refreshUpdCard(){const el=document.getElementById("updCard");if(el)el.outerHTML=updCardHtml();bUpd()}
+function updCardHtml(){if(!canUpd())return'<div id="updCard"></div>';const c=updCfg(),v=appVer(),nw=UPD&&UPD.newer;
+ const st=updPhase==="checking"?'<span class="uspin"></span>Checking…':updPhase==="dl"?"Downloading the update…":nw?`<b style="color:var(--ac)">Version ${esc(UPD.latest)} is available</b>`:`Up to date · checked ${agoTxt(c.last)}`;
+ return`<div class="card" id="updCard"><div class="row sp"><h3 style="margin:0">Updates</h3><span class="uver">v${esc(v)}</span></div><div class="sub sm" style="margin:6px 0 10px">${st}</div>
+ <div class="row wrap">${nw?'<button class="pri" id="updOpen">See what\'s new</button>':'<button id="updNow">Check now</button>'}<span class="chip ${c.auto?"on":""}" id="updAuto">${c.auto?"✓ ":""}Check automatically</span></div>
+ <div class="sub sm" style="margin-top:8px">Updates install over the current app, so your log, weights and settings stay exactly as they are.</div></div>`}
+function bUpd(){const g=id=>document.getElementById(id);if(g("updNow"))g("updNow").onclick=()=>updCheck(true);if(g("updOpen"))g("updOpen").onclick=updSheet;
+ if(g("updAuto"))g("updAuto").onclick=()=>{const c=updCfg();c.auto=!c.auto;updSave(c);refreshUpdCard()}}
+const ICO_SHIELD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+function updSheet(){if(!UPD||!UPD.newer)return;const r=UPD,d=r.date?new Date(r.date).toLocaleDateString(undefined,{day:"numeric",month:"short"}):"";
+ sheet(`<div class="uhero"><div class="ulogo"><span>i</span><i></i></div><div><div class="ukick">Update available</div><div class="uttl">i fit ${esc(r.latest)}</div>
+  <div class="sub sm">${esc(r.current)} → ${esc(r.latest)}${r.size?" · "+mb(r.size):""}${d?" · "+d:""}</div></div></div>
+ <div class="usafe">${ICO_SHIELD}<span>Your data stays on this phone. The update installs over this version and keeps every log, weight and setting.</span></div>
+ <h3 style="margin:16px 0 6px">What's new</h3>${notesHtml(r.notes)}
+ <div id="uact"></div>`,()=>{if(updPhase==="")return});
+ renderUpdAct()}
+function renderUpdAct(){const a=document.getElementById("uact");if(!a)return;
+ if(updPhase==="dl"||updPhase==="verify"){a.innerHTML=`<div class="uprog"><svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--trk)" stroke-width="6"/><circle id="uring" cx="40" cy="40" r="34" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 214" transform="rotate(-90 40 40)"/></svg><b id="upct">0%</b></div>
+  <div class="ustat" id="ustat">Starting download…</div><div class="ubar"><i id="ubar"></i></div><button class="ghost" id="ucancel" style="width:100%;margin-top:10px">Cancel</button>`;
+  document.getElementById("ucancel").onclick=()=>{try{Native.cancelUpdate()}catch(e){}};return}
+ if(updPhase==="ready"){const perm=!(Native.canInstall&&!Native.canInstall());
+  a.innerHTML=`<div class="udone"><div class="uok"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>Ready to install</b><div class="sub sm">Downloaded and verified: same publisher, intact file.</div></div></div>
+  ${perm?"":`<div class="ustep"><b>One-time step</b><div class="sub sm">Android needs your OK for i fit to install its own updates. Turn on <b>Allow from this source</b>, then come back.</div><button id="uperm" style="width:100%;margin-top:8px">Open settings</button></div>`}
+  <button class="pri ubig" id="uinst" ${perm?"":"disabled"}>Install update</button><div class="sub sm" style="text-align:center;margin-top:8px">Android will ask you to confirm. The app restarts on the new version.</div>`;
+  const p=document.getElementById("uperm");if(p)p.onclick=()=>{updPhase="perm";Native.allowInstalls()};
+  document.getElementById("uinst").onclick=updInstall;return}
+ a.innerHTML=`<button class="pri ubig" id="ugo">Update now${UPD.size?" · "+mb(UPD.size):""}</button><button class="ghost" id="ulater" style="width:100%;margin-top:6px">Later</button>`;
+ document.getElementById("ugo").onclick=()=>{updPhase="dl";renderUpdAct();refreshUpdCard();Native.downloadUpdate(UPD.url,UPD.sha||"")};
+ document.getElementById("ulater").onclick=()=>{const c=updCfg();c.snooze[UPD.latest]=Date.now()+3*864e5;updSave(c);closeSheet()}}
+window.onUpdProgress=(done,total,fin)=>{if(fin){updPhase="verify"}const p=total>0?done/total:0,R=document.getElementById("uring");
+ if(R)R.setAttribute("stroke-dasharray",(p*213.6).toFixed(1)+" 214");const t=document.getElementById("upct");if(t)t.textContent=Math.round(p*100)+"%";
+ const b=document.getElementById("ubar");if(b)b.style.width=(p*100)+"%";const s=document.getElementById("ustat");if(s)s.textContent=fin?"Checking the file…":total>0?`Downloading… ${mb(done)} of ${mb(total)}`:`Downloading… ${mb(done)}`};
+window.onUpdReady=(ok,err)=>{if(ok){updPhase="ready";if(!document.getElementById("uact"))updSheet();else renderUpdAct()}
+ else{updPhase="";if(err!=="cancelled")toast(err||"Download failed");renderUpdAct()}refreshUpdCard()};
+function updInstall(){if(Native.canInstall&&!Native.canInstall()){renderUpdAct();return}
+ let ok=false;try{ok=Native.installUpdate(JSON.stringify(S))}catch(e){}if(!ok){updPhase="";toast("The download expired. Please download again.");renderUpdAct()}}
+window.onAppResume=()=>{if(updPhase==="perm"){updPhase="ready";renderUpdAct();if(Native.canInstall())updInstall()}};
+function updAuto(){if(!canUpd())return;const c=updCfg();
+
+ if(c.auto&&Date.now()-c.last>12*3600e3)setTimeout(()=>updCheck(false),4000)}
+loadLocal();if(S.onboarded&&window.Native&&Native.mirror)try{Native.mirror(JSON.stringify(S))}catch(e){}render();initCloud();updAuto();
 </script>
 </body>
 </html>
