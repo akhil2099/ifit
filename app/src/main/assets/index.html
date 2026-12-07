@@ -1019,9 +1019,58 @@ function bPlan(){
 function logPlanMeals(ms){const d=today();ms.forEach(m=>{const sl=SLOTS.find(s=>s[0]===m.slot);m.items.forEach(i=>{const f=foodById(i.id),n=nutOf(f,i.q,"serving");(S.logs[d]=S.logs[d]||[]).push({id:uid(),foodId:f.id,name:f.n,meal:sl[4],q:i.q,u:"serving",uLabel:"serving",k:n.k,p:n.p,c:n.c,f:n.f,fb:n.fb,cost:n.cost,g:n.g})})});persist();toast("Added to today's log")}
 
 /* ================= WEIGHT ================= */
-const progTabs=()=>`<div class="seg">${[["weight","Weight"],["habits","Habits"],["water","Water"],["budget","Budget"]].map(x=>`<button class="hs ${sub.habits===x[0]?"on":""}" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>`;
-function vProg(){return sub.habits==="weight"?vWeight(progTabs()):vHabits()}
-function bProg(){on(".hs",b=>{const o=["weight","habits","water","budget"];swapDir=o.indexOf(b.dataset.s)>o.indexOf(sub.habits)?1:-1;sub.habits=b.dataset.s;render()});if(sub.habits==="weight")bWeight();else bHabits()}
+const progTabs=()=>`<div class="seg">${[["weight","Weight"],["charts","Charts"],["habits","Habits"],["water","Water"],["budget","Budget"]].map(x=>`<button class="hs ${sub.habits===x[0]?"on":""}" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>`;
+function barChart(vals,labels,goal,colorFn,w=520,h=170,fmt=v=>r0(v)){
+ const L=36,R=8,T=14,B=22,n=vals.length,raw=Math.max(.1,goal||0,...vals)*1.05/3,pw=Math.pow(10,Math.floor(Math.log10(raw))),stp=[1,2,2.5,5,10].map(x=>x*pw).find(x=>x>=raw),mx=stp*3,bw=(w-L-R)/n,Y=v=>T+(1-v/mx)*(h-T-B);
+ let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block">`;
+ for(let i=0;i<=3;i++){const v=mx*i/3,y=Y(v);s+=`<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" stroke="var(--trk)"/><text x="${L-5}" y="${y+3}" text-anchor="end">${fmt(v)}</text>`}
+ vals.forEach((v,i)=>{const x=L+i*bw+bw*.16,bh=Math.max(0,h-B-Y(v));s+=`<rect x="${x}" y="${h-B-bh}" width="${bw*.68}" height="${bh}" rx="3" fill="${colorFn(v,i)}" opacity="${v?1:.25}"><title>${labels[i]}: ${fmt(v)}</title></rect>`;
+  if(n<=8||i%Math.ceil(n/7)===0)s+=`<text x="${x+bw*.34}" y="${h-6}" text-anchor="middle">${labels[i]}</text>`});
+ if(goal)s+=`<line x1="${L}" x2="${w-R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#e9a23b" stroke-dasharray="4 4" opacity=".8"/><text x="${w-R}" y="${Y(goal)-4}" text-anchor="end" style="fill:#e9a23b">goal ${fmt(goal)}</text>`;
+ return s+"</svg>"}
+function donut(parts,size=150){
+ const tot=parts.reduce((a,p)=>a+p.v,0)||1,r=size/2-10,C=2*Math.PI*r;let off=0;
+ let sv=`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--trk)" stroke-width="16"/>`;
+ parts.forEach(p=>{const len=p.v/tot*C;sv+=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${p.c}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size/2} ${size/2})"/>`;off+=len});
+ return sv+"</svg>"}
+function vCharts(tabs){
+ const t=today(),g=S.goals,days=n=>[...Array(n)].map((_,i)=>addDays(t,i-n+1));
+ const d14=days(14),k14=d14.map(d=>r0(sumLog(d).k)),lab=d=>new Date(d+"T12:00:00").getDate(),dn=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"});
+ const logged=d14.filter(d=>dayLog(d).length);
+ if(!logged.length)return `<h1>Progress</h1>${tabs}<div class="card"><div class="sub" style="padding:24px 0;text-align:center">Log some food to see your charts here.</div></div>`;
+ const avgK=r0(logged.reduce((a,d)=>a+sumLog(d).k,0)/logged.length),onT=logged.filter(d=>{const k=sumLog(d).k;return k<=g.kcal*1.05&&k>=g.kcal*.7}).length;
+ const calCol=v=>v>g.kcal*1.05?"#e0674f":v>=g.kcal*.7?"var(--ok)":"var(--ac)";
+ // macros, 7 days
+ const d7=days(7).filter(d=>dayLog(d).length),m=d7.reduce((a,d)=>{const x=sumLog(d);return{p:a.p+x.p,c:a.c+x.c,f:a.f+x.f,fb:a.fb+x.fb}},{p:0,c:0,f:0,fb:0}),nd=Math.max(1,d7.length);
+ const mp=[{n:"Protein",v:m.p*4,c:"#e0674f",g:m.p/nd},{n:"Carbs",v:m.c*4,c:"#d9b25a",g:m.c/nd},{n:"Fat",v:m.f*9,c:"#c0877a",g:m.f/nd}],mt=mp.reduce((a,x)=>a+x.v,0)||1;
+ // meals
+ const mealK={};logged.forEach(d=>dayLog(d).forEach(e=>{mealK[e.meal]=(mealK[e.meal]||0)+e.k}));
+ const mealRows=MEALS.map(x=>[x[1],(mealK[x[0]]||0)/logged.length]),mmax=Math.max(1,...mealRows.map(x=>x[1]));
+ // top foods
+ const fk={};logged.forEach(d=>dayLog(d).forEach(e=>{fk[e.name]=(fk[e.name]||0)+e.k}));
+ const top=Object.entries(fk).sort((a,b)=>b[1]-a[1]).slice(0,6),tmax=top.length?top[0][1]:1;
+ // protein 7d
+ const p7=days(7);
+ // weekly avg kcal, 8 weeks
+ const wk=[...Array(8)].map((_,i)=>{const e=addDays(t,-7*(7-i)),ds_=[...Array(7)].map((_,j)=>addDays(e,-j)).filter(d=>dayLog(d).length);return{v:ds_.length?r0(ds_.reduce((a,d)=>a+sumLog(d).k,0)/ds_.length):null,l:fmtDate(addDays(e,-6))}}).filter(x=>x.v!=null);
+ // water 14d
+ const w14=d14.map(waterDay);
+ // 35-day grid
+ const d35=days(35);
+ const cell=d=>{const n=dayLog(d).length;if(!n)return"var(--trk)";const k=sumLog(d).k;return k>g.kcal*1.05?"#e0674f":k>=g.kcal*.7?"var(--ok)":"var(--ac)"};
+ const card=(h,b)=>`<div class="card"><h3>${h}</h3>${b}</div>`;
+ return `<h1>Progress</h1>${tabs}
+ <div class="card"><div class="grid3"><div class="stat"><b>${avgK}</b><span>avg kcal / logged day</span></div><div class="stat"><b>${logged.length}/14</b><span>days logged</span></div><div class="stat"><b>${onT}</b><span>days on target</span></div></div></div>
+ ${card("Calories, last 14 days",barChart(k14,d14.map(lab),g.kcal,calCol)+'<div class="sm mu" style="margin-top:6px"><span style="color:var(--ok)">●</span> on target <span style="color:#e0674f">●</span> over <span style="color:var(--ac)">●</span> well under</div>')}
+ ${card("Protein, last 7 days",barChart(p7.map(d=>r0(sumLog(d).p)),p7.map(dn),g.p,v=>v>=g.p*.9?"var(--ok)":"#e0674f",520,150,v=>r0(v)+"g"))}
+ ${card("Where your calories come from",`<div class="row" style="gap:18px;align-items:center">${donut(mp)}<div style="flex:1">${mp.map(x=>`<div class="item sm"><span><span style="color:${x.c}">●</span> ${x.n}</span><span>${r0(x.v/mt*100)}% · ${r0(x.g)} g/day</span></div>`).join("")}<div class="item sm"><span>Fibre</span><span>${r0(m.fb/nd)} g/day</span></div></div></div><div class="sub sm" style="margin-top:6px">Average over your last ${d7.length} logged day${d7.length>1?"s":""}.</div>`)}
+ ${card("Calories by meal (daily average)",mealRows.map(x=>`<div style="margin:8px 0"><div class="row sp sm"><span>${x[0]}</span><span class="mu">${r0(x[1])} kcal</span></div>${pbar(x[1],mmax,"var(--ac)")}</div>`).join(""))}
+ ${top.length?card("Top foods by calories (14 days)",top.map(x=>`<div style="margin:8px 0"><div class="row sp sm"><span>${esc(x[0])}</span><span class="mu">${r0(x[1])} kcal</span></div>${pbar(x[1],tmax,"var(--tx)")}</div>`).join("")):""}
+ ${wk.length>1?card("Weekly average calories",lineChart(wk,g.kcal)):""}
+ ${card("Water, last 14 days",barChart(w14.map(v=>v/1000),d14.map(lab),g.water/1000,v=>v>=g.water/1000*.9?"var(--ok)":"var(--wat)",520,150,v=>v.toFixed(1)+"L"))}
+ ${card("Last 5 weeks",`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${d35.map(d=>`<div title="${fmtDate(d)}" style="aspect-ratio:1;border-radius:6px;background:${cell(d)};${d===t?"outline:2px solid var(--tx)":""}"></div>`).join("")}</div><div class="sm mu" style="margin-top:8px">Each square is a day: green on target, red over, amber well under, grey not logged.</div>`)}`}
+function vProg(){return sub.habits==="weight"?vWeight(progTabs()):sub.habits==="charts"?vCharts(progTabs()):vHabits()}
+function bProg(){on(".hs",b=>{const o=["weight","charts","habits","water","budget"];swapDir=o.indexOf(b.dataset.s)>o.indexOf(sub.habits)?1:-1;sub.habits=b.dataset.s;render()});if(sub.habits==="weight")bWeight();else if(sub.habits!=="charts")bHabits()}
 function vWeight(tabs){
  const w=curWeight(),sw=startWeight(),tg=num(S.profile.target),rows=S.weights.slice().sort((a,b)=>a.date<b.date?-1:1);
  const list=rows.map((r,i)=>({...r,d:i?r.kg-rows[i-1].kg:0})).reverse();
