@@ -8,7 +8,7 @@ if (pf.exists()) pf.withInputStream { props.load(it) }
 android {
   namespace 'com.akhil.ifit'
   compileSdk 35
-  defaultConfig { applicationId "com.akhil.ifit"; minSdk 24; targetSdk 35; versionCode 11; versionName "1.4.6" }
+  defaultConfig { applicationId "com.akhil.ifit"; minSdk 24; targetSdk 35; versionCode 12; versionName "1.4.7" }
   splits { abi { enable true; reset(); include "arm64-v8a", "armeabi-v7a"; universalApk true } }
   signingConfigs {
     if (props.containsKey('storeFile')) {
