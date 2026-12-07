@@ -168,6 +168,19 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .wbar b{position:absolute;inset:0;background-image:linear-gradient(90deg,transparent calc(100% - 2px),var(--bg) calc(100% - 2px));background-repeat:repeat-x}
 .wbtn{display:flex;gap:8px;margin-top:14px;align-items:center}
 .wbtn .chip{padding:9px 14px}.wbtn .main{background:var(--wat);color:#0f1a22;border-color:var(--wat);font-weight:600}
+
+.wrap2{display:flex;gap:20px;align-items:center;margin-top:10px}
+.bottle{flex:none;border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;line-height:0;filter:drop-shadow(0 8px 18px rgba(80,140,180,.18))}
+.bottle:active{transform:scale(.97)}
+.wside{flex:1;min-width:0}.wnum{font:400 58px/1 var(--serif);letter-spacing:-.03em;color:var(--wat);font-variant-numeric:tabular-nums}.wnum small{font:15px var(--sans);color:var(--mu);letter-spacing:0}
+.wsub{font-size:13px;color:var(--mu);margin-top:6px}.wleft{font-size:14px;margin:4px 0 14px}
+.wbtn2{display:flex;gap:8px;flex-wrap:wrap}.wbtn2 .chip{padding:9px 13px}.wbtn2 .main{background:var(--wat);color:#0f1a22;border-color:var(--wat);font-weight:600}
+.wv a,.wva{animation:wvm 3.6s linear infinite}.wvb{animation:wvm 5.4s linear infinite reverse}
+@keyframes wvm{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+.rise{animation:rise 1.3s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(150px)}to{transform:none}}
+.bub{fill:rgba(255,255,255,.55);animation:bub 4.2s ease-in infinite;opacity:0}
+@keyframes bub{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-110px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.wva,.wvb,.bub,.rise{animation:none}}
 </style>
 </head>
 <body>
@@ -753,6 +766,14 @@ function onboard(){
 function defaultMilestones(start,target){const steps=[3,6,8],m=[];steps.forEach(s=>{const v=start-s;if(v>target+.4)m.push(v)});m.push(target);return m}
 
 /* ================= DASHBOARD ================= */
+function bottleSvg(f){
+ f=clamp(f,0,1);const P="M45 6H75V24C75 34 104 40 104 64V172Q104 190 86 190H34Q16 190 16 172V64C16 40 45 34 45 24Z",yt=190-f*158,pc=Math.round(f*100);
+ const wave=(o,d)=>`<g class="wv${d}"><path d="M0 0Q30 -8 60 0T120 0T180 0T240 0T300 0V220H0Z" opacity="${o}"/></g>`;
+ return `<svg viewBox="0 0 120 196" width="124" height="190" aria-hidden="true"><defs><clipPath id="bc"><path d="${P}"/></clipPath><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8fc3e3"/><stop offset="1" stop-color="#4d7f9e"/></linearGradient></defs>
+ <path d="${P}" fill="rgba(127,196,232,.06)"/>
+ <g clip-path="url(#bc)">${f>0?`<g class="rise"><g transform="translate(0 ${yt})" fill="url(#wg)">${wave(.45,"b")}${wave(.95,"a")}<rect x="0" y="6" width="120" height="200"/></g>${[30,52,72,88].map((x,i)=>`<circle class="bub" cx="${x}" cy="186" r="${2+i%2}" style="animation-delay:${i*.7}s"/>`).join("")}</g>`:""}</g>
+ <path d="${P}" fill="none" stroke="var(--tx)" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/><rect x="42" y="2" width="36" height="7" rx="3" fill="var(--tx)" fill-opacity=".55"/>
+ <text x="60" y="${f>.45?125:150}" text-anchor="middle" style="font:500 26px Fraunces,Georgia,serif;fill:#fff;paint-order:stroke;stroke:rgba(10,20,30,.55);stroke-width:4px">${pc}%</text></svg>`}
 function vHome(){
  const t=today(),sm=sumLog(t),g=S.goals,w=curWeight(),sw=startWeight(),tg=num(S.profile.target),tot=Math.max(0,sw-tg),lost=Math.max(0,sw-w),rem=Math.max(0,w-tg);
  const wat=waterDay(t),left=g.kcal-sm.k,over=left<0;
@@ -776,10 +797,12 @@ function vHome(){
  <div class="hbar seg">${seg||`<i style="width:0"></i>`}</div>
  <div class="hmeta"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg">${legend}</div>`:""}</section>
  <section class="hsec"><div class="mtbl">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[3]}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
- <section class="hsec"><div class="hrow"><h2>Water</h2><span class="mu" style="font:13px var(--sans)">${wat>=g.water?"Goal reached":(Math.max(0,g.water-wat)/1000).toFixed(2)+" L to go"}</span></div>
- <div class="hbig" style="margin:8px 0 12px"><span class="num" style="font-size:54px;color:var(--wat)">${(wat/1000).toFixed(2)}</span><span class="hu">of ${(g.water/1000).toFixed(1)} L</span></div>
- <div class="wbar"><i style="width:${g.water>0?Math.min(100,wat/g.water*100):0}%"></i><b style="background-size:${g.water>0?250/g.water*100:10}% 100%"></b></div>
- <div class="wbtn"><button class="chip qw main" data-ml="250">+250 ml</button><button class="chip qw" data-ml="150">+150</button><button class="chip qw" data-ml="500">+500</button><button class="chip wun" style="margin-left:auto;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">Undo</button></div></section>
+ <section class="hsec"><div class="hrow"><h2>Water</h2><span class="mu" style="font:13px var(--sans)">tap the bottle to add a glass</span></div>
+ <div class="wrap2"><button class="qw bottle" data-ml="250" aria-label="Add 250 ml of water">${bottleSvg(g.water>0?wat/g.water:0)}</button>
+ <div class="wside"><div class="wnum">${(wat/1000).toFixed(2)}<small> L</small></div><div class="wsub">of ${(g.water/1000).toFixed(1)} L · ${Math.floor(wat/250)} of ${Math.ceil(g.water/250)} glasses</div>
+ <div class="wleft">${wat>=g.water?"Goal reached. Well done.":(Math.max(0,g.water-wat)/1000).toFixed(2)+" L to go"}</div>
+ <div class="wbtn2"><button class="chip qw main" data-ml="250">+250 ml</button><button class="chip qw" data-ml="150">+150</button><button class="chip qw" data-ml="500">+500</button></div>
+ <button class="lnk wun" style="margin-top:10px;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">Undo last</button></div></div></section>
  ${recent}
  <section class="hsec"><div class="hrow"><h2>Eaten today</h2><button class="lnk" id="goLog">Add food</button></div>
  ${meals||'<div class="sub" style="margin:6px 0 2px">Nothing logged yet.</div>'}</section>
