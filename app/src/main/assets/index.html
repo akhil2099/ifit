@@ -470,7 +470,9 @@ let S=blank();setTimeout(()=>{try{syncNotif()}catch(e){}},3000);
 let selDate=today(), tab="home", sub={habits:"weight"};
 let cloud=null, cloudDoc=null, saveT=null, saving=false, dirty=false;
 
-function loadLocal(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);S=Object.assign(blank(),o)}}catch(e){}}
+function loadLocal(){let j=null;try{j=localStorage.getItem(KEY)}catch(e){}
+ if(!j&&window.Native&&Native.readMirror){try{const m=Native.readMirror();if(m){j=m;setTimeout(()=>toast("Restored your data from the automatic copy"),800)}}catch(e){}}
+ try{if(j){const o=JSON.parse(j);S=Object.assign(blank(),o)}}catch(e){}}
 const THEMES=[["dark","Dark","#14110f",0],["light","White","#faf8f5",1],["warm","Warm","#f5e9d7",1]];
 function setTheme(t,save){const th=THEMES.find(x=>x[0]===t)||THEMES[0];document.documentElement.dataset.t=th[0];try{localStorage.setItem("ifit-theme",th[0])}catch(e){}if(window.Native&&Native.setTheme)try{Native.setTheme(th[2],!!th[3])}catch(e){}if(save){S.theme=th[0];persist()}}
 setTimeout(()=>setTheme(document.documentElement.dataset.t||"dark"),50);
@@ -486,7 +488,7 @@ let wsT;
 function widgetSync(){if(!(window.Native&&Native.setWidget))return;try{const t=today(),sm=sumLog(t),g=S.goals;Native.setWidget(JSON.stringify({date:t,goal:Math.round(g.kcal||0),eaten:Math.round(sm.k),water:waterDay(t),wgoal:Math.round(g.water||2500)}))}catch(e){}}
 function widgetPending(){if(!(window.Native&&Native.takePending))return;try{const a=JSON.parse(Native.takePending()||"[]");a.forEach(x=>{(S.water[x.d]=S.water[x.d]||[]).push(x.ml)});if(a.length){persist();render();toast("Added "+a.reduce((s,x)=>s+x.ml,0)+" ml from the widget")}else widgetSync()}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)widgetPending()});addEventListener("focus",widgetPending);setTimeout(widgetPending,1200);
-function persist(){clearTimeout(wsT);wsT=setTimeout(widgetSync,700);clearTimeout(ntT);ntT=setTimeout(syncNotif,1200);S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,900)}
+function persist(){clearTimeout(wsT);wsT=setTimeout(widgetSync,700);clearTimeout(ntT);ntT=setTimeout(syncNotif,1200);S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.Native&&Native.mirror)try{Native.mirror(JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,900)}
 async function pushCloud(){if(!cloudDoc||saving||!dirty)return;saving=true;dirty=false;try{await cloudDoc.set({json:JSON.stringify(S),ts:S.ts})}catch(e){dirty=true}saving=false;if(dirty){saveT=setTimeout(pushCloud,1500)}}
 async function initCloud(){
  try{
@@ -1095,7 +1097,7 @@ function vMe(){
  <button class="ghost" id="ntest" style="width:100%;margin-top:10px">Send a test notification</button></div>
  <div class="card"><h3>Meal times</h3><div class="grid2">${SLOTS.map(s=>`<div><label>${s[1]}${s[0]==="s2"?" 2":s[0]==="s1"?" 1":""}</label><input class="tm" data-k="${s[0]}" type="time" value="${T[s[0]]}"></div>`).join("")}</div></div>
 `,app:` <div class="card"><h3>Appearance</h3><div class="row wrap">${THEMES.map(t=>`<span class="chip th ${(document.documentElement.dataset.t||"dark")===t[0]?"on":""}" data-k="${t[0]}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};border:1px solid #888;margin-right:8px;vertical-align:-1px"></i>${t[1]}</span>`).join("")}</div></div>
- <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}.</div><div class="row wrap" style="margin-top:8px">${window.Native&&Native.saveBackup?`<button class="pri" id="sbf">Save backup file</button><button id="rbf">Restore from file</button>`:""}<button id="exp">Copy as text</button><button id="imp">Paste backup</button><button class="danger" id="rst">Reset everything</button></div></div>
+ <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}. ${window.Native&&Native.mirror?"A full copy (including your own foods) is also kept automatically in Downloads as ifit-auto-backup.json, so it survives an uninstall.":""} You have ${(S.customFoods||[]).length} own foods and ${Object.keys(S.logs||{}).length} logged days.</div><div class="row wrap" style="margin-top:8px">${window.Native&&Native.saveBackup?`<button class="pri" id="sbf">Save backup file</button><button id="rbf">Restore from file</button>`:""}<button id="exp">Copy as text</button><button id="imp">Paste backup</button><button class="danger" id="rst">Reset everything</button></div></div>
  <div class="card"><h3>Photo credits</h3><details><summary class="sub sm" style="cursor:pointer">Food photos from Wikimedia Commons (open licences). Tap to view credits.</summary><div class="sub sm" style="line-height:1.55;margin-top:8px">${Object.keys(CREDITS).map(id=>`${esc((FOODS.find(f=>f.id===id)||{}).n||id)}: ${esc(CREDITS[id][0])}, ${esc(CREDITS[id][1])}`).join("<br>")}</div></details></div>
  <div class="card"><h3>Good to know</h3><div class="sub sm" style="line-height:1.6">• Fat can't be burned from the belly alone — overall body-fat loss gradually trims the waist.<br>• Targets use the Mifflin-St Jeor formula and update when your weight changes. They are estimates.<br>• Food values are averages; homemade Kerala dishes vary with oil and recipe.<br>• We don't recommend crash diets, supplements or medication. Talk to your doctor for medical advice.</div></div>`};
  const tabsMe=[["me","About"],["goals","Goals"],["rem","Reminders"],["app","App"]];
@@ -1136,7 +1138,7 @@ function bMe(){
  const hide=()=>{s.classList.add("out");setTimeout(()=>s.remove(),550)};
  const go=()=>setTimeout(hide,Math.max(0,2700-(performance.now()-t0)));
  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)})();
-loadLocal();render();initCloud();
+loadLocal();if(S.onboarded&&window.Native&&Native.mirror)try{Native.mirror(JSON.stringify(S))}catch(e){}render();initCloud();
 </script>
 </body>
 </html>
