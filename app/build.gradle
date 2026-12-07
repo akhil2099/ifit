@@ -8,7 +8,7 @@ if (pf.exists()) pf.withInputStream { props.load(it) }
 android {
   namespace 'com.akhil.ifit'
   compileSdk 35
-  defaultConfig { applicationId "com.akhil.ifit"; minSdk 24; targetSdk 35; versionCode 1; versionName "1.0.0" }
+  defaultConfig { applicationId "com.akhil.ifit"; minSdk 24; targetSdk 35; versionCode 2; versionName "1.1.0" }
   signingConfigs {
     if (props.containsKey('storeFile')) {
       release { storeFile file(props['storeFile']); storePassword props['storePassword']; keyAlias props['keyAlias']; keyPassword props['keyPassword'] }
