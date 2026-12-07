@@ -338,7 +338,11 @@ function syncNotif(){if(!window.Native)return;const N=NT(),L=[];
   if(N.water){const lit=(S.goals.water/1000).toFixed(1);let i=0;for(let h=9;h<=21;h+=N.every,i++)L.push({id:30+i,h:Math.floor(h),m:h%1?30:0,title:"Water break",text:"Have a glass of water. Goal today: "+lit+" L."})}
   if(N.weigh){const[h,m]=N.wt.split(":").map(Number);L.push({id:50,h,m,dow:+N.wd,title:"Weekly weigh-in",text:"Same time, same conditions. Log your weight."})}}
  try{Native.setReminders(JSON.stringify(L))}catch(e){}}
-function persist(){clearTimeout(ntT);ntT=setTimeout(syncNotif,1200);S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,900)}
+let wsT;
+function widgetSync(){if(!(window.Native&&Native.setWidget))return;try{const t=today(),sm=sumLog(t),g=S.goals;Native.setWidget(JSON.stringify({date:t,goal:Math.round(g.kcal||0),eaten:Math.round(sm.k),water:waterDay(t),wgoal:Math.round(g.water||2500)}))}catch(e){}}
+function widgetPending(){if(!(window.Native&&Native.takePending))return;try{const a=JSON.parse(Native.takePending()||"[]");a.forEach(x=>{(S.water[x.d]=S.water[x.d]||[]).push(x.ml)});if(a.length){persist();render();toast("Added "+a.reduce((s,x)=>s+x.ml,0)+" ml from the widget")}else widgetSync()}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)widgetPending()});addEventListener("focus",widgetPending);setTimeout(widgetPending,1200);
+function persist(){clearTimeout(wsT);wsT=setTimeout(widgetSync,700);clearTimeout(ntT);ntT=setTimeout(syncNotif,1200);S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,900)}
 async function pushCloud(){if(!cloudDoc||saving||!dirty)return;saving=true;dirty=false;try{await cloudDoc.set({json:JSON.stringify(S),ts:S.ts})}catch(e){dirty=true}saving=false;if(dirty){saveT=setTimeout(pushCloud,1500)}}
 async function initCloud(){
  try{
@@ -376,8 +380,8 @@ const dayLog=d=>S.logs[d]||[];
 const sumLog=d=>dayLog(d).reduce((a,e)=>({k:a.k+e.k,p:a.p+e.p,c:a.c+e.c,f:a.f+e.f,fb:a.fb+e.fb,cost:a.cost+(e.cost||0)}),{k:0,p:0,c:0,f:0,fb:0,cost:0});
 const waterDay=d=>(S.water[d]||[]).reduce((a,b)=>a+b,0);
 /* unit conversion */
-function unitsFor(f){const u=[["serving","serving ("+f.sv+")"],["g","grams"],["ml","millilitres"]];if(f.pg)u.push(["pc","pieces"]);u.push(["cup","cups"],["tbsp","tablespoons"]);return u}
-function gramsOf(f,q,u){const cup=f.cg||(f.g>=150?f.g:200);switch(u){case"serving":return q*f.g;case"g":case"ml":return q;case"pc":return q*(f.pg||f.g);case"cup":return q*(f.cg?f.cg:cup>240?240:cup);case"tbsp":return q*(f.cg?f.cg:cup)/16;}return q*f.g}
+function unitsFor(f){const u=[["serving","serving ("+f.sv+")"]];if(f.pk)u.unshift(["pack","pack ("+f.pk+" g)"]);u.push(["g","grams"],["ml","millilitres"]);if(f.pg)u.push(["pc","pieces"]);u.push(["cup","cups"],["tbsp","tablespoons"]);return u}
+function gramsOf(f,q,u){const cup=f.cg||(f.g>=150?f.g:200);switch(u){case"pack":return q*(f.pk||f.g);case"serving":return q*f.g;case"g":case"ml":return q;case"pc":return q*(f.pg||f.g);case"cup":return q*(f.cg?f.cg:cup>240?240:cup);case"tbsp":return q*(f.cg?f.cg:cup)/16;}return q*f.g}
 function nutOf(f,q,u){const gr=gramsOf(f,q,u),m=f.g?gr/f.g:0;return{g:gr,k:f.k*m,p:f.p*m,c:f.c*m,f:f.f*m,fb:f.fb*m,cost:priceOf(f)*m}}
 const priceOf=f=>S.prices[f.id]!=null?S.prices[f.id]:(f.cost||0);
 const dietOK=(f)=>{const d=S.profile.diet;return d==="n"||(d==="e"&&f.diet!=="n")||(d==="v"&&f.diet==="v")};
@@ -591,14 +595,14 @@ function openAdd(meal,edit){
  meal=meal||guessMeal();addState={q:"",cat:"All"};
  sheet(`<div class="row sp"><h2>Add food</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
  <div class="seg" id="mseg">${MEALS.map(m=>`<button data-m="${m[0]}" class="${m[0]===meal?"on":""}">${m[1]}</button>`).join("")}</div>
- <div class="row" style="gap:8px;margin:0 0 10px"><button class="ghost" id="mk" style="flex:1;border-style:dashed">+ Custom food</button>${window.Native&&Native.scan?`<button class="ghost" id="sk" style="flex:1;border-style:dashed">Scan packet</button>`:""}</div>
+ <div class="row" style="gap:8px;margin:0 0 10px"><button class="ghost" id="mk" style="flex:1;border-style:dashed">+ Custom</button>${window.Native&&Native.scan?`<button class="ghost" id="sb1" style="flex:1;border-style:dashed">Barcode</button><button class="ghost" id="sk" style="flex:1;border-style:dashed">Packet</button>`:""}</div>
  <input id="fq" placeholder="Search idli, fish curry, guava…" autocomplete="off"><div class="row wrap" style="margin:10px 0;overflow-x:auto;flex-wrap:nowrap" id="fcats">${CATS.map(c=>`<span class="chip ${c==="All"?"on":""}" data-c="${c}" style="white-space:nowrap">${c}</span>`).join("")}</div>
  <div id="fres"></div>`);
  let m=meal;sheet.meal=()=>m;
  document.querySelectorAll("#mseg button").forEach(b=>b.onclick=()=>{m=b.dataset.m;document.querySelectorAll("#mseg button").forEach(x=>x.classList.toggle("on",x===b))});
  $("#fq").oninput=e=>{addState.q=e.target.value;listFoods(m)};
  document.querySelectorAll("#fcats .chip").forEach(c=>c.onclick=()=>{addState.cat=c.dataset.c;document.querySelectorAll("#fcats .chip").forEach(x=>x.classList.toggle("on",x===c));listFoods(m)});
- $("#mk").onclick=()=>createFood(m);const sk=$("#sk");if(sk)sk.onclick=()=>scanSheet(m);listFoods(m)}
+ $("#mk").onclick=()=>createFood(m);const sk=$("#sk");if(sk)sk.onclick=()=>scanSheet(m);const sb1=$("#sb1");if(sb1)sb1.onclick=()=>{scanSheet(m);if(Native.scanLive){const st=$("#st_bar");if(st)st.textContent="Opening…";Native.scanLive()}else Native.scan("bar","gallery")};listFoods(m)}
 function guessMeal(){const h=new Date().getHours();return h<10?"breakfast":h<15?"lunch":h<18?"snacks":"dinner"}
 function listFoods(meal){
  const q=addState.q.toLowerCase().trim();
@@ -608,7 +612,7 @@ function listFoods(meal){
  $("#fres").innerHTML=l.map(f=>`<div class="item pf" data-id="${f.id}" style="cursor:pointer">${ph(f,52)}<div style="min-width:0;flex:1"><div>${esc(f.n)}<span class="tag ${f.diet}">${f.diet==="v"?"veg":f.diet==="e"?"egg":"non-veg"}</span>${hpill(f)}${f.est?'<span class="tag est">est.</span>':""}</div><div class="sub sm">${esc(f.sv)} · P ${f.p} C ${f.c} F ${f.f} · fibre ${f.fb}</div></div><b>${r0(f.k)}<span class="sm mu"> kcal</span></b></div>`).join("")||'<div class="sub" style="padding:14px 0">No match. Create your own dish below.</div>';
  on("#fres .pf",e=>pickFood(foodById(e.dataset.id),sheet.meal()))}
 function pickFood(f,meal,edit){
- let q=edit?edit.q:1,u=edit?edit.u:"serving",m=meal||"snacks";
+ let q=edit?edit.q:1,u=edit?edit.u:(f.pk&&!f.svk?"pack":"serving"),m=meal||"snacks";
  sheet(`<div class="row sp"><h2>${esc(f.n)}</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
  ${IMGS.has(f.id)?`<img class="fhero" src="img/${f.id}.jpg" alt="" onerror="this.remove()">`:""}<div class="sub sm">${hpill(f)} ${esc(f.sv)} = ${f.g} g · ${f.diet==="v"?"vegetarian":f.diet==="e"?"contains egg":"non-vegetarian"}${f.est?" · <span style='color:var(--pro)'>estimated (homemade recipes vary)</span>":""}</div>
  <div class="grid2"><div><label>Quantity</label><input id="pq" type="number" inputmode="decimal" step="0.25" min="0" value="${q}"></div><div><label>Unit</label><select id="pu">${unitsFor(f).map(x=>`<option value="${x[0]}" ${x[0]===u?"selected":""}>${esc(x[1])}</option>`).join("")}</select></div></div>
@@ -647,7 +651,8 @@ function parseLabel(lines){
  const fb=pick(/(?:dietary )?fib(?:re|er)/);
  const svm=all.match(/serving size[^0-9]{0,15}?(\d+(?:\.\d+)?)\s*(?:g|ml)/)||all.match(/per (?:serving|serve|portion)[^0-9]{0,10}(\d+(?:\.\d+)?)\s*(?:g|ml)/);
  if(k!=null&&k>1000)k=null;
- return {k,p,c,f,fb,sv:svm?parseFloat(svm[1]):null,per100,col}}
+ const pkm=all.match(/net\s*(?:wt|weight|qty|quantity|content|contents)\.?[^0-9]{0,12}(\d+(?:\.\d+)?)\s*(kg|gm|g|ml|l)\b/);let pk=null;if(pkm){const q=parseFloat(pkm[1]);pk=/^(kg|l)$/.test(pkm[2])?q*1000:q}
+ return {k,p,c,f,fb,sv:svm?parseFloat(svm[1]):null,pk,per100,col}}
 function guessName(lines){
  const L=(lines||[]).filter(l=>/[a-z]{3,}/i.test(l.t)&&!/\d|\b(protein|carbohydrate|carbs?|fat|fibre|fiber|sugars?|energy|kcal|kj|sodium|salt|cholesterol|per 100|serving|calories|saturated|vitamin)\b|net\s*(wt|weight|qty)|ingredient|mfd|best before|batch|price|mrp|nutrition|fssai|www|\.com|storage|keep in/i.test(l.t));
  if(!L.length)return"";const mh=Math.max(...L.map(l=>l.h));
@@ -656,11 +661,11 @@ let SC={front:null,back:null,bar:null,off:{},meal:"snacks",open:false};
 function scanSheet(meal){
  SC={front:null,back:null,bar:null,off:{},meal:meal||"snacks",open:true};
  const side=(k,t,h)=>`<div class="card" style="margin:10px 0"><div class="row sp"><div><b>${t}</b><div class="sub sm">${h}</div></div><span class="sm mu" id="st_${k}">Not added</span></div>
-  <div class="row" style="margin-top:10px"><button class="chip sc" data-s="${k}" data-src="camera" style="flex:1;text-align:center">Camera</button><button class="chip sc" data-s="${k}" data-src="gallery" style="flex:1;text-align:center">Gallery</button></div></div>`;
+  <div class="row" style="margin-top:10px"><button class="chip sc" data-s="${k}" data-src="${k==="bar"&&window.Native&&Native.scanLive?"live":"camera"}" style="flex:1;text-align:center">${k==="bar"&&window.Native&&Native.scanLive?"Live scan":"Camera"}</button><button class="chip sc" data-s="${k}" data-src="gallery" style="flex:1;text-align:center">Gallery</button></div></div>`;
  sheet(`<div class="row sp"><h2>Scan packet</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
  <div class="sub sm">Scan the barcode, or add the front (name) and back (nutrition table), by camera or gallery. Any one is enough. Photos are read on your phone and are never uploaded. Only a barcode number is looked up online.</div>
  ${side("bar","Barcode","Fastest: finds the name and nutrition online")}${side("front","Front of the packet","Product name")}${side("back","Back of the packet","Nutrition information table")}<div id="scform"></div>`);
- on(".sc",b=>{const st=$("#st_"+b.dataset.s);if(st)st.textContent="Opening…";Native.scan(b.dataset.s,b.dataset.src)})}
+ on(".sc",b=>{const st=$("#st_"+b.dataset.s);if(st)st.textContent="Opening…";if(b.dataset.src==="live")Native.scanLive();else Native.scan(b.dataset.s,b.dataset.src)})}
 window.onScan=function(r){
  if(!SC.open||!$("#scform"))return;const st=$("#st_"+r.slot);
  if(r.cancel){if(st)st.textContent=SC[r.slot]?"Added ✓":"Not added";return}
@@ -671,16 +676,23 @@ window.onScan=function(r){
  if(bc){const ex=S.customFoods.find(f=>f.bc===bc);if(ex){toast("Already in your list");return pickFood(ex,SC.meal)}
   if(!SC.off[bc]){SC.off[bc]={st:"loading"};Native.lookup(bc)}}
  scanForm()};
+window.onBackup=ok=>toast(ok?"Backup saved. Keep the file somewhere safe":"Could not save the backup");
+window.onRestore=function(j){
+ let o;try{o=JSON.parse(j);if(!o||!o.profile||!o.goals)throw 0}catch(e){return toast("That file isn't a valid i fit backup")}
+ const days=Object.keys(o.logs||{}).filter(d=>(o.logs[d]||[]).length).length;
+ sheet(`<h2>Restore this backup?</h2><div class="sub">${esc(o.profile.name||"Your")} data: ${days} day${days===1?"":"s"} of food logs, ${(o.weights||[]).length} weigh-in${(o.weights||[]).length===1?"":"s"}, ${(o.customFoods||[]).length} custom food${(o.customFoods||[]).length===1?"":"s"}. It replaces what is on this phone now.</div><div class="row" style="margin-top:12px"><button class="pri" id="rok">Restore</button><button onclick="closeSheet()">Cancel</button></div>`);
+ $("#rok").onclick=()=>{S=Object.assign(blank(),o);persist();closeSheet();render();toast("Restored")}};
 window.onLookup=function(code,j){
  let o={st:"none"};try{const d=j&&JSON.parse(j),pr=d&&d.status===1&&d.product;if(pr){const n=pr.nutriments||{},g=x=>n[x]!=null&&n[x]!==""?parseFloat(n[x]):null;
   let k=g("energy-kcal_100g");if(k==null&&g("energy_100g")!=null)k=Math.round(g("energy_100g")/4.184);
   const nm=[(pr.brands||"").split(",")[0].trim(),(pr.product_name||"").trim()].filter(Boolean);const nz=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const name=nm.length==2&&nz(pr.product_name).includes(nz(nm[0]))?pr.product_name.trim():nm.join(" ");
-  o={st:"ok",name,k,p:g("proteins_100g"),c:g("carbohydrates_100g"),f:g("fat_100g"),fb:g("fiber_100g"),sv:parseFloat(pr.serving_quantity)||null}}}catch(e){}
+  o={st:"ok",name,k,p:g("proteins_100g"),c:g("carbohydrates_100g"),f:g("fat_100g"),fb:g("fiber_100g"),sv:parseFloat(pr.serving_quantity)||null,pk:parseFloat(pr.product_quantity)||null}}}catch(e){}
  if(o.st==="none"&&j==="")o.st="offline";
  SC.off=SC.off||{};SC.off[code]=o;if(SC.open&&$("#scform"))scanForm()};
 function scanForm(){
  const imgs=[SC.back,SC.front,SC.bar].filter(Boolean),bc=(imgs.map(r=>(r.barcodes||[])[0]).find(Boolean))||"";
  const ps=imgs.map(r=>parseLabel(r.lines||[])),ocr=ps.find(x=>x.k!=null)||ps[0]||{},off=(bc&&SC.off[bc])||{};
+ const pk=ps.map(x=>x.pk).find(x=>x!=null)||(off.st==="ok"&&off.pk)||null;
  const fromOff=ocr.k==null&&off.st==="ok"&&off.k!=null;
  const nut=fromOff?{k:off.k,p:off.p,c:off.c,f:off.f,fb:off.fb,sv:off.sv,per100:true}:ocr;
  const name=(off.st==="ok"&&off.name)||guessName(SC.front?SC.front.lines:SC.back?[]:[]);
@@ -688,12 +700,12 @@ function scanForm(){
  $("#scform").innerHTML=`<div class="card" style="margin:10px 0"><h3>Check and save</h3>
   ${off.st==="loading"?'<div class="note">Looking up the barcode…</div>':nut.k==null?`<div class="note warn">${off.st==="offline"?"No internet, so the barcode could not be looked up. ":bc&&off.st==="none"?"Barcode not in the online database. ":""}Could not read the nutrition table. Enter the values from the packet, or add a clearer photo of the back.</div>`:`<div class="note">${fromOff?"Found online by barcode (Open Food Facts)":"Read from the photo"}. Please check against the packet.</div>`}
   <label>Name</label><input id="sn" value="${esc(name)}" placeholder="Product name">
-  <div class="grid2"><div><label>Values on the packet are</label><select id="sb"><option value="100" ${nut.per100||!nut.sv?"selected":""}>per 100 g / ml</option><option value="1" ${!nut.per100&&nut.sv?"selected":""}>per serving</option></select></div><div><label>Serving size (g / ml)</label><input id="sg" type="number" inputmode="decimal" value="${v(nut.sv)||100}"></div></div>
+  <div class="grid2"><div><label>Values on the packet are</label><select id="sb"><option value="100" ${nut.per100||!nut.sv?"selected":""}>per 100 g / ml</option><option value="1" ${!nut.per100&&nut.sv?"selected":""}>per serving</option></select></div><div><label>Serving size (g / ml)</label><input id="sg" type="number" inputmode="decimal" value="${v(nut.sv)||100}"></div><div><label>Whole pack (g / ml)</label><input id="spk" type="number" inputmode="decimal" value="${v(pk)}" placeholder="optional"></div></div>
   <div class="grid2"><div><label>Calories</label><input id="sk1" type="number" inputmode="decimal" value="${v(nut.k)}"></div><div><label>Protein g</label><input id="sp" type="number" inputmode="decimal" value="${v(nut.p)}"></div><div><label>Carbs g</label><input id="sc2" type="number" inputmode="decimal" value="${v(nut.c)}"></div><div><label>Fat g</label><input id="sf" type="number" inputmode="decimal" value="${v(nut.f)}"></div><div><label>Fibre g</label><input id="sfb" type="number" inputmode="decimal" value="${v(nut.fb)}"></div><div><label>Barcode</label><input id="sbc" value="${esc(bc)}" placeholder="optional"></div></div>
   <button class="pri" id="ssv" style="width:100%;padding:13px;margin-top:10px">Add to my food list</button></div>`;
  $("#ssv").onclick=()=>{const nm=$("#sn").value.trim(),k=num($("#sk1").value);if(!nm)return toast("Name the product");if(k<=0)return toast("Enter the calories");
   const g=num($("#sg").value)||100,fac=$("#sb").value==="100"?g/100:1;
-  SC.open=false;saveCustom(nm,{k:k*fac,p:num($("#sp").value)*fac,c:num($("#sc2").value)*fac,f:num($("#sf").value)*fac,fb:num($("#sfb").value)*fac},SC.meal,g,$("#sbc").value.trim())}}
+  SC.open=false;saveCustom(nm,{k:k*fac,p:num($("#sp").value)*fac,c:num($("#sc2").value)*fac,f:num($("#sf").value)*fac,fb:num($("#sfb").value)*fac},SC.meal,g,$("#sbc").value.trim(),{est:0,pk:num($("#spk").value)||0,svk:(nut.sv!=null||g!==100)?1:0})}}
 
 function createFood(meal){
  sheet(`<div class="row sp"><h2>Create food / dish</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
@@ -712,7 +724,7 @@ function createFood(meal){
  const man=()=>{$("#cbody").innerHTML=`<label>Name</label><input id="cn"><div class="grid2"><div><label>Serving size (g)</label><input id="cg" type="number" value="100"></div><div><label>Calories</label><input id="ck" type="number"></div><div><label>Protein (g)</label><input id="cpp" type="number"></div><div><label>Carbs (g)</label><input id="cc" type="number"></div><div><label>Fat (g)</label><input id="cf" type="number"></div><div><label>Fibre (g)</label><input id="cfb" type="number"></div></div><button class="pri" id="cs" style="width:100%;padding:13px;margin-top:12px">Save food</button>`;
   $("#cs").onclick=()=>{const name=$("#cn").value.trim();if(!name||num($("#ck").value)<=0)return toast("Enter a name and calories");saveCustom(name,{k:num($("#ck").value),p:num($("#cpp").value),c:num($("#cc").value),f:num($("#cf").value),fb:num($("#cfb").value)},meal,num($("#cg").value)||100)}};
  $("#cm1").onclick=()=>{$("#cm1").classList.add("on");$("#cm2").classList.remove("on");ing()};$("#cm2").onclick=()=>{$("#cm2").classList.add("on");$("#cm1").classList.remove("on");man()};ing()}
-function saveCustom(name,n,meal,grams,bc){const f=F("c_"+uid(),name,"Snacks","v","1 portion",grams||200,n.k,r1(n.p),r1(n.c),r1(n.f),r1(n.fb),0,0,0,1);f.cat="Curries";f.custom=1;if(bc){f.bc=bc;f.est=0}S.customFoods.push(f);persist();pickFood(f,meal)}
+function saveCustom(name,n,meal,grams,bc,extra){const f=F("c_"+uid(),name,"Snacks","v","1 portion",grams||200,n.k,r1(n.p),r1(n.c),r1(n.f),r1(n.fb),0,0,0,1);f.cat="Curries";f.custom=1;if(bc){f.bc=bc;f.est=0}if(extra)Object.assign(f,extra);S.customFoods.push(f);persist();pickFood(f,meal)}
 
 /* ================= MEAL PLANNER ================= */
 const C=(id,diet,items,tags)=>({id,diet,items,tags:tags||[]});
@@ -939,7 +951,7 @@ function vMe(){
  <button class="ghost" id="ntest" style="width:100%;margin-top:10px">Send a test notification</button></div>
  <div class="card"><h3>Meal times</h3><div class="grid2">${SLOTS.map(s=>`<div><label>${s[1]}${s[0]==="s2"?" 2":s[0]==="s1"?" 1":""}</label><input class="tm" data-k="${s[0]}" type="time" value="${T[s[0]]}"></div>`).join("")}</div></div>
 `,app:` <div class="card"><h3>Appearance</h3><div class="row wrap">${THEMES.map(t=>`<span class="chip th ${(document.documentElement.dataset.t||"dark")===t[0]?"on":""}" data-k="${t[0]}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t[2]};border:1px solid #888;margin-right:8px;vertical-align:-1px"></i>${t[1]}</span>`).join("")}</div></div>
- <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}.</div><div class="row wrap" style="margin-top:8px"><button id="exp">Show backup</button><button id="imp">Restore backup</button><button class="danger" id="rst">Reset everything</button></div></div>
+ <div class="card"><h3>Your data</h3><div class="sub sm">Saved on this device${cloudDoc?" and in your private artifact storage":""}.</div><div class="row wrap" style="margin-top:8px">${window.Native&&Native.saveBackup?`<button class="pri" id="sbf">Save backup file</button><button id="rbf">Restore from file</button>`:""}<button id="exp">Copy as text</button><button id="imp">Paste backup</button><button class="danger" id="rst">Reset everything</button></div></div>
  <div class="card"><h3>Photo credits</h3><details><summary class="sub sm" style="cursor:pointer">Food photos from Wikimedia Commons (open licences). Tap to view credits.</summary><div class="sub sm" style="line-height:1.55;margin-top:8px">${Object.keys(CREDITS).map(id=>`${esc((FOODS.find(f=>f.id===id)||{}).n||id)}: ${esc(CREDITS[id][0])}, ${esc(CREDITS[id][1])}`).join("<br>")}</div></details></div>
  <div class="card"><h3>Good to know</h3><div class="sub sm" style="line-height:1.6">• Fat can't be burned from the belly alone — overall body-fat loss gradually trims the waist.<br>• Targets use the Mifflin-St Jeor formula and update when your weight changes. They are estimates.<br>• Food values are averages; homemade Kerala dishes vary with oil and recipe.<br>• We don't recommend crash diets, supplements or medication. Talk to your doctor for medical advice.</div></div>`};
  const tabsMe=[["me","About"],["goals","Goals"],["rem","Reminders"],["app","App"]];
@@ -969,6 +981,7 @@ function bMe(){
  on(".tm",i=>{S.profile.times=S.profile.times||{};S.profile.times[i.dataset.k]=i.value;persist()},"change");
  $("#ms").onchange=e=>{const v=e.target.value.split(/[ ,]+/).map(parseFloat).filter(x=>x>0).sort((a,b)=>b-a);if(v.length){S.milestones=v;persist();render()}};
  $("#msr").onclick=()=>{S.milestones=defaultMilestones(startWeight(),num(S.profile.target));persist();render()};
+ const sbf=$("#sbf");if(sbf)sbf.onclick=()=>Native.saveBackup(JSON.stringify(S));const rbf=$("#rbf");if(rbf)rbf.onclick=()=>Native.pickBackup();
  $("#exp").onclick=()=>sheet(`<h2>Backup</h2><div class="sub sm">Copy this text and keep it somewhere safe.</div><textarea id="bk" rows="8" readonly>${esc(JSON.stringify(S))}</textarea><div class="row" style="margin-top:10px"><button class="pri" id="cp1">Copy</button><button onclick="closeSheet()">Close</button></div>`);
  document.addEventListener("click",function h(e){if(e.target&&e.target.id==="cp1"){const t=$("#bk");t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast("Copied"),()=>toast("Select the text and copy manually"))}catch(x){toast("Select the text and copy manually")}}if(!$("#bk"))document.removeEventListener("click",h)});
  $("#imp").onclick=()=>{sheet(`<h2>Restore backup</h2><textarea id="ib" rows="8" placeholder="Paste backup text"></textarea><div class="row" style="margin-top:10px"><button class="pri" id="ibo">Restore</button><button onclick="closeSheet()">Cancel</button></div>`);$("#ibo").onclick=()=>{try{const o=JSON.parse($("#ib").value);if(!o||!o.profile||!o.goals)throw 0;S=Object.assign(blank(),o);persist();closeSheet();render();toast("Restored")}catch(e){toast("That doesn't look like a valid backup")}}};
