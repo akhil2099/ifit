@@ -696,16 +696,16 @@ function scanForm(){
  const fromOff=ocr.k==null&&off.st==="ok"&&off.k!=null;
  const nut=fromOff?{k:off.k,p:off.p,c:off.c,f:off.f,fb:off.fb,sv:off.sv,per100:true}:ocr;
  const name=(off.st==="ok"&&off.name)||guessName(SC.front?SC.front.lines:SC.back?[]:[]);
- const v=x=>x==null?"":x;
+ const v=x=>x==null?"":r1(x),vk=x=>x==null?"":r0(x);
  $("#scform").innerHTML=`<div class="card" style="margin:10px 0"><h3>Check and save</h3>
   ${off.st==="loading"?'<div class="note">Looking up the barcode…</div>':nut.k==null?`<div class="note warn">${off.st==="offline"?"No internet, so the barcode could not be looked up. ":bc&&off.st==="none"?"Barcode not in the online database. ":""}Could not read the nutrition table. Enter the values from the packet, or add a clearer photo of the back.</div>`:`<div class="note">${fromOff?"Found online by barcode (Open Food Facts)":"Read from the photo"}. Please check against the packet.</div>`}
   <label>Name</label><input id="sn" value="${esc(name)}" placeholder="Product name">
   <div class="grid2"><div><label>Values on the packet are</label><select id="sb"><option value="100" ${nut.per100||!nut.sv?"selected":""}>per 100 g / ml</option><option value="1" ${!nut.per100&&nut.sv?"selected":""}>per serving</option></select></div><div><label>Serving size (g / ml)</label><input id="sg" type="number" inputmode="decimal" value="${v(nut.sv)||100}"></div><div><label>Whole pack (g / ml)</label><input id="spk" type="number" inputmode="decimal" value="${v(pk)}" placeholder="optional"></div></div>
-  <div class="grid2"><div><label>Calories</label><input id="sk1" type="number" inputmode="decimal" value="${v(nut.k)}"></div><div><label>Protein g</label><input id="sp" type="number" inputmode="decimal" value="${v(nut.p)}"></div><div><label>Carbs g</label><input id="sc2" type="number" inputmode="decimal" value="${v(nut.c)}"></div><div><label>Fat g</label><input id="sf" type="number" inputmode="decimal" value="${v(nut.f)}"></div><div><label>Fibre g</label><input id="sfb" type="number" inputmode="decimal" value="${v(nut.fb)}"></div><div><label>Barcode</label><input id="sbc" value="${esc(bc)}" placeholder="optional"></div></div>
+  <div class="grid2"><div><label>Calories</label><input id="sk1" type="number" inputmode="decimal" value="${vk(nut.k)}"></div><div><label>Protein g</label><input id="sp" type="number" inputmode="decimal" value="${v(nut.p)}"></div><div><label>Carbs g</label><input id="sc2" type="number" inputmode="decimal" value="${v(nut.c)}"></div><div><label>Fat g</label><input id="sf" type="number" inputmode="decimal" value="${v(nut.f)}"></div><div><label>Fibre g</label><input id="sfb" type="number" inputmode="decimal" value="${v(nut.fb)}"></div><div><label>Barcode</label><input id="sbc" value="${esc(bc)}" placeholder="optional"></div></div>
   <button class="pri" id="ssv" style="width:100%;padding:13px;margin-top:10px">Add to my food list</button></div>`;
  $("#ssv").onclick=()=>{const nm=$("#sn").value.trim(),k=num($("#sk1").value);if(!nm)return toast("Name the product");if(k<=0)return toast("Enter the calories");
   const g=num($("#sg").value)||100,fac=$("#sb").value==="100"?g/100:1;
-  SC.open=false;saveCustom(nm,{k:k*fac,p:num($("#sp").value)*fac,c:num($("#sc2").value)*fac,f:num($("#sf").value)*fac,fb:num($("#sfb").value)*fac},SC.meal,g,$("#sbc").value.trim(),{est:0,pk:num($("#spk").value)||0,svk:(nut.sv!=null||g!==100)?1:0})}}
+  SC.open=false;saveCustom(nm,{k:r0(k*fac),p:r1(num($("#sp").value)*fac),c:r1(num($("#sc2").value)*fac),f:r1(num($("#sf").value)*fac),fb:r1(num($("#sfb").value)*fac)},SC.meal,g,$("#sbc").value.trim(),{est:0,pk:num($("#spk").value)||0,svk:(nut.sv!=null||g!==100)?1:0})}}
 
 function createFood(meal){
  sheet(`<div class="row sp"><h2>Create food / dish</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
