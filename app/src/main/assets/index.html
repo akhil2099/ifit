@@ -149,6 +149,15 @@ html[data-t=warm]{color-scheme:light;--bg:#f5e9d7;--bg2:#efdfc8;--card:#fbf2e3;-
 .lnk{border:0;padding:4px 0;color:var(--ac);font-size:14px;font-weight:600;background:transparent}
 .mrw{display:grid;grid-template-columns:86px 1fr auto;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}.mrw:last-child{border-bottom:0}
 .mn{font-weight:600;font-size:14px}.mtx{color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mk{font:400 17px var(--serif);font-variant-numeric:tabular-nums}
+
+.hbar.seg{display:flex;gap:2px;height:6px;background:var(--trk);border-radius:3px}.hbar.seg i{height:100%;flex:none;border-radius:3px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.hleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--mu)}.hleg span{display:flex;align-items:center;gap:6px}.hleg b{width:8px;height:8px;border-radius:50%;display:inline-block}
+.rstrip{display:flex;gap:12px;overflow-x:auto;margin:12px -20px 0;padding:0 20px 6px;scrollbar-width:none}.rstrip::-webkit-scrollbar{display:none}
+.rcard{flex:none;width:112px;text-align:left;padding:0;border:0;background:transparent;display:flex;flex-direction:column;gap:6px}
+.rph .ft{width:112px!important;height:92px!important;border-radius:16px!important;font-size:30px!important}.rph .ft img{border-radius:16px}
+.rn{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}.rk{font-size:12px;color:var(--mu);margin-top:-2px}
+.stk{display:flex;flex:none}.stk .ft{border:2px solid var(--bg);border-radius:50%!important;margin-left:-14px}.stk .ft:first-child{margin-left:0}.stk .ft img{border-radius:50%}
+.mrw{grid-template-columns:auto 1fr auto!important;align-items:center!important}
 </style>
 </head>
 <body>
@@ -741,24 +750,35 @@ function vHome(){
  const cupHtml=[...Array(cups)].map((_,k)=>`<span class="cup" style="height:40px;max-width:34px"><i style="height:${clamp((wat-k*250)/250,0,1)*100}%"></i></span>`).join("");
  const pts=S.weights.slice(-12).map(x=>({v:x.kg,l:fmtDate(x.date)}));
  const hr=new Date().getHours(),gr=hr<12?"Good morning":hr<17?"Good afternoon":"Good evening";
- const meals=MEALS.map(([k,n])=>{const it=dayLog(t).filter(e=>e.meal===k);return it.length?`<div class="mrw"><div class="mn">${n}</div><div class="mtx">${it.map(e=>esc(e.name)).join(", ")}</div><div class="mk">${r0(it.reduce((a,e)=>a+e.k,0))}</div></div>`:""}).join("");
+ const MC={breakfast:"#e9a23b",lunch:"#9bb98a",snacks:"#c0877a",dinner:"#7fa3b8"};
+ const mk={};MEALS.forEach(([k])=>{mk[k]=dayLog(t).filter(e=>e.meal===k).reduce((a,e)=>a+e.k,0)});
+ const seg=MEALS.filter(([k])=>mk[k]>0).map(([k,n])=>`<i title="${n}" style="width:${g.kcal>0?mk[k]/Math.max(g.kcal,sm.k)*100:0}%;background:${over?"var(--bad)":MC[k]}"></i>`).join("");
+ const legend=MEALS.filter(([k])=>mk[k]>0).map(([k,n])=>`<span><b style="background:${MC[k]}"></b>${n} ${r0(mk[k])}</span>`).join("");
+ const meals=MEALS.map(([k,n])=>{const it=dayLog(t).filter(e=>e.meal===k);if(!it.length)return"";const th=it.slice(0,3).map(e=>foodById(e.foodId)||{id:e.foodId,n:e.name}).map(f=>ph(f,40)).join("");return `<div class="mrw"><div class="stk">${th}</div><div style="min-width:0"><div class="mn">${n}</div><div class="mtx">${it.map(e=>esc(e.name)).join(", ")}</div></div><div class="mk">${r0(mk[k])}</div></div>`}).join("");
+ const cnt={},lastE={};for(let i=0;i<30;i++)dayLog(addDays(t,-i)).forEach(e=>{if(!foodById(e.foodId))return;cnt[e.foodId]=(cnt[e.foodId]||0)+1;if(!lastE[e.foodId])lastE[e.foodId]=e});
+ const rec=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8).map(id=>({f:foodById(id),e:lastE[id]}));
+ const recent=rec.length?`<section class="hsec" style="padding-bottom:10px"><div class="hrow"><h2>Log again</h2><span class="mu sm" style="font:13px var(--sans)">tap to add</span></div><div class="rstrip">${rec.map(r=>`<button class="rcard" data-id="${esc(r.f.id)}"><div class="rph">${ph(r.f,92)}</div><div class="rn">${esc(r.f.n)}</div><div class="rk">${r0(nutOf(r.f,r.e.q,r.e.u).k)} kcal</div></button>`).join("")}</div></section>`:"";
  const mac=[["Protein",sm.p,g.p,"var(--pro)"],["Carbs",sm.c,g.c,"var(--car)"],["Fat",sm.f,g.f,"var(--fat)"],["Fibre",sm.fb,g.fib,"var(--fib)"]];
  const pct=g.kcal>0?Math.min(100,sm.k/g.kcal*100):0;
  return `<div class="hhead"><div class="hd">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1></div>
  <section class="hsec top"><div class="hl">${over?"Over by":"Left today"}</div>
  <div class="hbig"><span class="num" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</span><span class="hu">kcal</span></div>
- <div class="hbar"><i style="width:${pct}%;background:${over?"var(--bad)":"var(--tx)"}"></i></div>
- <div class="hmeta"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div></section>
+ <div class="hbar seg">${seg||`<i style="width:0"></i>`}</div>
+ <div class="hmeta"><span><b>${r0(sm.k)}</b> eaten</span><span><b>${g.kcal}</b> goal</span></div>${legend?`<div class="hleg">${legend}</div>`:""}</section>
  <section class="hsec"><div class="mtbl">${mac.map(x=>`<div class="mt"><span class="mtn">${x[0]}</span><div class="mtb"><i style="width:${x[2]>0?Math.min(100,x[1]/x[2]*100):0}%;background:${x[3]}"></i></div><span class="mtv">${r0(x[1])}<em>/${x[2]} g</em></span></div>`).join("")}</div></section>
  <section class="hsec"><div class="hrow"><h2>Water</h2><span>${(wat/1000).toFixed(2)} <em>/ ${(g.water/1000).toFixed(1)} L</em></span></div><div class="cups" style="margin:6px 0 12px">${cupHtml}</div>
  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="chip wun" style="padding:7px 11px;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">Undo</button>${[150,250,500].map(n=>`<button class="chip qw" data-ml="${n}" style="padding:7px 11px">+${n} ml</button>`).join("")}</div></section>
+ ${recent}
  <section class="hsec"><div class="hrow"><h2>Eaten today</h2><button class="lnk" id="goLog">Add food</button></div>
  ${meals||'<div class="sub" style="margin:6px 0 2px">Nothing logged yet.</div>'}</section>
  <section class="hsec"><div class="hrow"><h2>Weight</h2><span>${r1(w)} <em>kg</em></span></div>
  <div class="hbar" style="margin:10px 0 8px"><i style="width:${tot>0?Math.min(100,lost/tot*100):0}%;background:var(--tx)"></i></div>
  <div class="hmeta"><span><b>${r1(lost)}</b> of ${r1(tot)} kg lost</span><span><b>${r1(rem)}</b> kg to ${r1(tg)}</span></div><div style="margin-top:14px">${lineChart(pts,tg)}</div></section>
  <div class="note">Nutrition values are estimates and change with how a dish is cooked.</div>`}
-function bHome(){const u=$(".wun");if(u)u.onclick=()=>{const w=S.water[today()];if(w&&w.length){const ml=w.pop();persist();render();toast("Removed "+ml+" ml")}};on(".qw",b=>{const ml=+b.dataset.ml;addWater(ml);render();toast("Added "+ml+" ml",undoWater(ml))});$("#goLog").onclick=()=>{tab="log";selDate=today();render();openAdd()}}
+function bHome(){const u=$(".wun");if(u)u.onclick=()=>{const w=S.water[today()];if(w&&w.length){const ml=w.pop();persist();render();toast("Removed "+ml+" ml")}};on(".qw",b=>{const ml=+b.dataset.ml;addWater(ml);render();toast("Added "+ml+" ml",undoWater(ml))});$("#goLog").onclick=()=>{tab="log";selDate=today();render();openAdd()};
+ on(".rcard",b=>{const f=foodById(b.dataset.id);if(!f)return;let le=null;for(let i=0;i<30&&!le;i++)le=dayLog(addDays(today(),-i)).slice().reverse().find(e=>e.foodId===f.id);const q=le?le.q:1,u=le?le.u:"serving",n=nutOf(f,q,u),h=new Date().getHours(),meal=h<11?"breakfast":h<15?"lunch":h<18?"snacks":"dinner",id=uid();
+  (S.logs[today()]=S.logs[today()]||[]).push({id,foodId:f.id,name:f.n,meal,q,u,uLabel:le?le.uLabel:"serving",k:n.k,p:n.p,c:n.c,f:n.f,fb:n.fb,cost:n.cost,g:n.g});persist();render();
+  toast("Added "+f.n+" to "+meal,()=>{S.logs[today()]=dayLog(today()).filter(e=>e.id!==id);persist();render()})})}
 function addWater(ml,d=today()){(S.water[d]=S.water[d]||[]).push(ml);persist()}
 function delWater(i,d=today()){const w=S.water[d];if(w&&i>=0&&i<w.length){w.splice(i,1);persist()}}
 function clearWater(d=today()){S.water[d]=[];persist()}
