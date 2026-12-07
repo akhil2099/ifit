@@ -383,7 +383,8 @@ const priceOf=f=>S.prices[f.id]!=null?S.prices[f.id]:(f.cost||0);
 const dietOK=(f)=>{const d=S.profile.diet;return d==="n"||(d==="e"&&f.diet!=="n")||(d==="v"&&f.diet==="v")};
 
 /* ================= toast / sheet ================= */
-let toastT;function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";t.style.animation="none";void t.offsetWidth;t.style.animation="";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",2600)}
+let toastT;function toast(m,undo){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.onclick=null;t.style.cursor="";if(undo){const b=document.createElement("b");b.textContent="  Undo";b.style.cssText="margin-left:10px;text-decoration:underline;cursor:pointer;padding:6px 4px";t.appendChild(b);t.onclick=()=>{t.style.display="none";clearTimeout(toastT);undo()}}t.style.display="block";t.style.animation="none";void t.offsetWidth;t.style.animation="";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",undo?5000:2600)}
+const undoWater=(ml,d=today())=>()=>{const w=S.water[d]||[],i=w.lastIndexOf(ml);if(i>=0){w.splice(i,1);persist();render()}};
 function sheet(html,onclose){
  const had=!!$("#sh");
  $("#layer").innerHTML='<div class="sheet'+(had?" stay":"")+'" id="sh"><div><div class="grab"></div>'+html+'</div></div>';
@@ -436,7 +437,7 @@ function renderNav(){
   const tb=t=>`<button class="tb" data-t="${t[0]}" aria-label="${t[1]}">${SV(t[0])}<span>${t[1]}</span></button>`;
   n.innerHTML=`<div class="g">${tb(TABS[0])}${tb(TABS[1])}</div><button class="fab" id="fab" aria-label="Quick add">${SV("plus",2.2)}</button><div class="g">${tb(TABS[2])}${tb(TABS[3])}</div>`;
   n.dataset.built=1;
-  n.querySelectorAll(".tb").forEach(b=>b.onclick=()=>{if(tab===b.dataset.t){window.scrollTo({top:0,behavior:"smooth"});return}tab=b.dataset.t;render()});
+  n.querySelectorAll(".tb").forEach(b=>b.onclick=()=>{if(tab===b.dataset.t){window.scrollTo({top:0,behavior:"smooth"});return}tab=b.dataset.t;if(tab==="log")selDate=today();render()});
   $("#fab").onclick=quickAdd;
   $("#me").onclick=()=>{if(tab==="me"){window.scrollTo({top:0,behavior:"smooth"});return}tab="me";render()}}
  n.querySelectorAll(".tb").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
@@ -449,7 +450,7 @@ function quickAdd(){
  <button class="qt" data-a="spend">${SV("coin")}<b>Expense</b><small>Add a grocery purchase</small></button></div>`);
  on(".qt",b=>{const a=b.dataset.a;
   if(a==="food"){tab="log";selDate=today();render();openAdd()}
-  else if(a==="water"){addWater(250);closeSheet();render();toast("Added 250 ml of water")}
+  else if(a==="water"){addWater(250);closeSheet();render();toast("Added 250 ml of water",undoWater(250))}
   else if(a==="weight"){closeSheet();tab="prog";sub.habits="weight";render();setTimeout(()=>{const i=$("#wk");if(i)i.scrollIntoView({behavior:"smooth",block:"center"})},420)}
   else{closeSheet();tab="prog";sub.habits="budget";render()}})}
 let lastTab=null,swapDir=0,io=null;const store={bars:[],rings:[],counts:[]};
@@ -503,6 +504,9 @@ function render(){
  $("#top").textContent=TITLES[tab];document.querySelector("nav").classList.remove("hide");
  markReveal();bind();animate(changed);animSeg(changed);fx()}
 (function(){let t=false,ly=0;addEventListener("scroll",()=>{if(t)return;t=true;requestAnimationFrame(()=>{t=false;const y=scrollY,e=$("#top"),nv=document.querySelector("nav");if(performance.now()<navLock){ly=y;if(nv)nv.classList.remove("hide");fx();return}if(e)e.classList.toggle("on",y>70&&S.onboarded);if(nv){if(y>140&&y-ly>10)nv.classList.add("hide");else if(ly-y>10||y<=140)nv.classList.remove("hide")}ly=y;fx()})},{passive:true})})();
+let curDay=today();
+function dayCheck(){const t=today();if(t!==curDay){if(selDate===curDay)selDate=t;curDay=t;if(S.onboarded)render()}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayCheck()});addEventListener("focus",dayCheck);setInterval(dayCheck,60000);
 function bind(){const f={home:bHome,log:bLog,plan:bPlan,prog:bProg,me:bMe}[tab];if(f)f()}
 const on=(sel,fn,ev="click")=>document.querySelectorAll(sel).forEach(e=>e["on"+ev]=()=>fn(e));
 
@@ -536,41 +540,50 @@ function defaultMilestones(start,target){const steps=[3,6,8],m=[];steps.forEach(
 function vHome(){
  const t=today(),sm=sumLog(t),g=S.goals,w=curWeight(),sw=startWeight(),tg=num(S.profile.target),tot=Math.max(0,sw-tg),lost=Math.max(0,sw-w),rem=Math.max(0,w-tg);
  const wat=waterDay(t),left=g.kcal-sm.k;
+ const cups=Math.max(4,Math.ceil(g.water/250));
+ const cupHtml=[...Array(cups)].map((_,k)=>`<span class="cup" style="height:46px;max-width:34px"><i style="height:${clamp((wat-k*250)/250,0,1)*100}%"></i></span>`).join("");
  const comp=Math.round((Math.min(sm.k/g.kcal,1)+Math.min(sm.p/g.p,1)+Math.min(sm.fb/g.fib,1)+Math.min(wat/g.water,1))/4*100);
  const pts=S.weights.slice(-12).map(x=>({v:x.kg,l:fmtDate(x.date)}));
  const hr=new Date().getHours(),gr=hr<12?"Good morning":hr<17?"Good afternoon":"Good evening";
  const meals=MEALS.map(([k,n])=>{const it=dayLog(t).filter(e=>e.meal===k);return it.length?`<div class="item"><div style="min-width:0"><b style="font-weight:600">${n}</b><div class="sub sm">${it.map(e=>esc(e.name)).join(", ")}</div></div><div style="white-space:nowrap">${r0(it.reduce((a,e)=>a+e.k,0))} kcal</div></div>`:""}).join("");
- const cups=Math.max(4,Math.ceil(g.water/250));
- const cupHtml=[...Array(cups)].map((_,k)=>`<span class="cup"><i style="height:${clamp((wat-k*250)/250,0,1)*100}%"></i></span>`).join("");
  return `<div class="sub">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>${gr}${S.profile.name?", "+esc(S.profile.name):""}</h1>
  <section class="sec first"><div class="cap">${left<0?"Over today's target by":"Calories left today"}</div>
  <div class="numrow"><span class="num" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</span><span class="of">kcal<br>${r0(sm.k)} eaten of ${g.kcal}</span></div>${pbar(sm.k,g.kcal,left<0?"var(--bad)":"var(--ac)")}
  <div class="macros">${[["Protein",sm.p,g.p,"var(--pro)"],["Carbs",sm.c,g.c,"var(--car)"],["Fat",sm.f,g.f,"var(--fat)"],["Fibre",sm.fb,g.fib,"var(--fib)"]].map(x=>`<div class="mrow"><span>${x[0]}</span>${pbar(x[1],x[2],x[3])}<span>${r0(x[1])}<small> / ${x[2]} g</small></span></div>`).join("")}</div></section>
- <section class="sec"><div class="mtitle"><h2>Water</h2><span class="mu sm">${(wat/1000).toFixed(2)} of ${(g.water/1000).toFixed(1)} L</span></div><div class="cups">${cupHtml}</div>
- <div class="row wrap">${[150,250,500].map(n=>`<button class="chip qw" data-ml="${n}">+${n} ml</button>`).join("")}</div></section>
+ <section class="sec"><div class="mtitle"><h2>Water</h2><span class="mu sm">${(wat/1000).toFixed(2)} of ${(g.water/1000).toFixed(1)} L</span></div><div class="cups" style="margin:2px 0 10px">${cupHtml}</div>
+ <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="chip wun" style="padding:7px 10px;${(S.water[t]||[]).length?"":"opacity:.35;pointer-events:none"}" aria-label="Undo last water entry">↶ Undo</button>${[150,250,500].map(n=>`<button class="chip qw" data-ml="${n}" style="padding:7px 10px">+${n}</button>`).join("")}</div></section>
  <section class="sec"><div class="mtitle"><h2>Today</h2><span class="mu sm">${comp}% of daily goals</span></div>
  ${meals||'<div class="sub" style="margin:4px 0 6px">Nothing logged yet. Start with breakfast.</div>'}<button class="pri" id="goLog" style="width:100%;margin-top:12px;padding:13px">Log food</button></section>
  <section class="sec"><div class="mtitle"><h2>Weight</h2><span class="mu sm">BMI ${r1(bmi(w))}, target ${r1(bmi(tg))}</span></div>
  <div class="numrow" style="margin-bottom:12px"><span class="num mid">${r1(w)}</span><span class="of">kg now<br>${r1(rem)} kg to reach ${r1(tg)}</span></div>
  ${pbar(lost,tot,"var(--ac)")}<div class="row sp sm mu" style="margin:7px 0 14px"><span>Lost ${r1(lost)} of ${r1(tot)} kg</span><span>Started at ${r1(sw)} kg</span></div>${lineChart(pts,tg)}</section>
  <div class="note">Nutrition values are estimates and change with how a dish is cooked.</div>`}
-function bHome(){on(".qw",b=>{addWater(+b.dataset.ml);render()});$("#goLog").onclick=()=>{tab="log";selDate=today();render();openAdd()}}
+function bHome(){const u=$(".wun");if(u)u.onclick=()=>{const w=S.water[today()];if(w&&w.length){const ml=w.pop();persist();render();toast("Removed "+ml+" ml")}};on(".qw",b=>{const ml=+b.dataset.ml;addWater(ml);render();toast("Added "+ml+" ml",undoWater(ml))});$("#goLog").onclick=()=>{tab="log";selDate=today();render();openAdd()}}
 function addWater(ml,d=today()){(S.water[d]=S.water[d]||[]).push(ml);persist()}
+function delWater(i,d=today()){const w=S.water[d];if(w&&i>=0&&i<w.length){w.splice(i,1);persist()}}
+function clearWater(d=today()){S.water[d]=[];persist()}
+function bWater(){on(".wx",b=>{delWater(+b.dataset.i);render();toast("Removed")});const c=$(".wclr");if(c)c.onclick=()=>{clearWater();render();toast("Water cleared for today")}}
 
 /* ================= FOOD LOG ================= */
 function vLog(){
  const sm=sumLog(selDate),g=S.goals,isT=selDate===today();
  return `<div class="row sp"><h1>Food Log</h1></div>
  <div class="row sp card" style="padding:10px 12px"><button id="pd" class="ghost">‹</button><div style="text-align:center"><b>${isT?"Today":new Date(selDate+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</b><div><input type="date" id="dsel" value="${selDate}" style="width:auto;padding:2px 8px;font-size:12px;margin-top:4px"></div></div><button id="nd" class="ghost" ${isT?"disabled":""}>›</button></div>
+ ${logStrip()}
  <div class="card"><div class="row sp"><div class="stat"><b>${r0(sm.k)} / ${g.kcal}</b><span>kcal · ${r0(g.kcal-sm.k)} left</span></div><div class="sm mu" style="text-align:right">P ${r0(sm.p)}/${g.p} · C ${r0(sm.c)}/${g.c}<br>F ${r0(sm.f)}/${g.f} · Fibre ${r0(sm.fb)}/${g.fib}</div></div>${pbar(sm.k,g.kcal,sm.k>g.kcal*1.05?"var(--warn)":"var(--ac)")}</div>
  ${MEALS.map(([k,n])=>{const it=dayLog(selDate).filter(e=>e.meal===k);return `<div class="card"><div class="mtitle"><h2>${n}</h2><span class="sm mu">${r0(it.reduce((a,e)=>a+e.k,0))} kcal</span></div>
  ${it.map(e=>`<div class="item">${ph(foodById(e.foodId)||{n:e.name,id:""},42)}<div style="min-width:0;flex:1"><div>${esc(e.name)}</div><div class="sub sm">${r1(e.q)} ${esc(e.uLabel||e.u)} · P ${r0(e.p)} C ${r0(e.c)} F ${r0(e.f)}</div></div><div class="row"><b>${r0(e.k)}</b><button class="ghost ed" data-id="${e.id}">Edit</button><button class="ghost danger dl" data-id="${e.id}">✕</button></div></div>`).join("")||'<div class="sub">Nothing logged.</div>'}
  <button class="ghost am" data-m="${k}" style="width:100%;margin-top:8px;border-style:dashed">+ Add to ${n.toLowerCase()}</button></div>`}).join("")}
  <div class="note">Values are estimates. Homemade Kerala dishes vary with recipe and oil — use “Create dish” for your own recipe.</div>`}
+function logStrip(){
+ const t=today(),first=Object.keys(S.logs).filter(d=>dayLog(d).length).sort()[0]||t,n=clamp(Math.round((new Date(t)-new Date(first))/864e5)+1,14,90);
+ const days=[...Array(n)].map((_,i)=>addDays(t,i-n+1));
+ return `<div class="row" id="hstrip" style="overflow-x:auto;flex-wrap:nowrap;gap:8px;margin:4px 0 2px;padding-bottom:4px">${days.map(d=>{const k=r0(sumLog(d).k),has=dayLog(d).length;return `<span class="chip hd ${d===selDate?"on":""}" data-d="${d}" style="text-align:center;line-height:1.25;min-width:54px"><span class="sm" style="opacity:.75">${d===t?"Today":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})}</span><br><b>${new Date(d+"T12:00:00").getDate()}</b><br><span class="sm" style="opacity:.75">${has?k:"–"}</span></span>`}).join("")}</div>`}
 function bLog(){
+ on(".hd",b=>{selDate=b.dataset.d;render()});const hs=$("#hstrip"),sel=hs&&hs.querySelector(".hd.on");if(hs&&sel)hs.scrollLeft=sel.offsetLeft-hs.clientWidth/2+sel.offsetWidth/2;
  $("#pd").onclick=()=>{swapDir=-1;selDate=addDays(selDate,-1);render()};$("#nd").onclick=()=>{swapDir=1;selDate=addDays(selDate,1);render()};
  $("#dsel").onchange=e=>{if(e.target.value&&e.target.value<=today()){selDate=e.target.value;render()}};
- on(".am",b=>openAdd(b.dataset.m));on(".dl",b=>{S.logs[selDate]=dayLog(selDate).filter(e=>e.id!==b.dataset.id);persist();render()});
+ on(".am",b=>openAdd(b.dataset.m));on(".dl",b=>{const d=selDate,all=dayLog(d),i=all.findIndex(e=>e.id===b.dataset.id);if(i<0)return;const e=all[i];S.logs[d]=all.filter(x=>x.id!==e.id);persist();render();toast("Removed "+e.name,()=>{const l=dayLog(d).slice();l.splice(Math.min(i,l.length),0,e);S.logs[d]=l;persist();render()})});
  on(".ed",b=>{const e=dayLog(selDate).find(x=>x.id===b.dataset.id);if(e)openAdd(e.meal,e)})}
 let addState={q:"",cat:"All"};
 function openAdd(meal,edit){
@@ -783,7 +796,7 @@ function vHabits(){
   const days=[...Array(7)].map((_,i)=>addDays(t,i-6));
   return `<h1>Progress</h1>${tabs}<div class="card" style="text-align:center">${ring(wat,g.water,170,"#7fa3b8",(wat/1000).toFixed(2)+" L","of "+(g.water/1000).toFixed(1)+" L",14)}
   <div class="row wrap" style="justify-content:center;margin-top:12px">${[150,250,500,750].map(n=>`<button class="chip qw" data-ml="${n}">+${n} ml</button>`).join("")}</div>
-  <div class="row" style="margin-top:10px"><input id="cw" type="number" inputmode="numeric" placeholder="Custom ml"><button class="pri" id="cwa">Add</button><button id="wun">Undo</button></div></div>
+  <div class="row" style="margin-top:10px"><input id="cw" type="number" inputmode="numeric" placeholder="Custom ml"><button class="pri" id="cwa">Add</button><button id="wun">Undo</button></div>${(S.water[t]||[]).length?`<div style="text-align:right;margin-top:6px"><button class="ghost danger wclr" style="padding:4px 6px;font-size:13px">Clear today</button></div>`:""}</div>
   <div class="card"><h3>Last 7 days</h3><div class="row" style="align-items:flex-end;height:110px;gap:6px">${days.map(d=>{const v=waterDay(d),h=clamp(v/g.water*100,2,100);return `<div style="flex:1;text-align:center"><div style="height:${h}%;background:${v>=g.water*.9?"var(--ok)":"var(--wat)"};opacity:${v?1:.2};border-radius:6px 6px 2px 2px;min-height:3px"></div><div class="sm mu" style="margin-top:4px">${new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"narrow"})}</div></div>`}).join("")}</div>
   ${days.slice().reverse().map(d=>`<div class="item sm"><span>${fmtDate(d)}</span><span>${(waterDay(d)/1000).toFixed(2)} L</span></div>`).join("")}</div>
   <div class="note">2–3 L is typical; needs rise in hot weather, with activity, or breastfeeding. Adjust in Profile. If you have kidney or heart conditions, follow your doctor's fluid advice.</div>`}
@@ -798,8 +811,8 @@ function vHabits(){
  ${HAB.map(([k,n])=>`<tr><td style="padding:4px 6px 4px 0;white-space:nowrap">${n}</td>${days.map(d=>`<td style="text-align:center;padding:3px"><span class="dot ${habitVal(k,d)?"ok":""}">${habitVal(k,d)?"✓":""}</span></td>`).join("")}</tr>`).join("")}</table></div></div>
  <div class="note">A relaxed daily walk or chores count as movement. No gym needed — consistency with food, water and sleep drives results.</div>`}
 function bHabits(){
- on(".qw",b=>{addWater(+b.dataset.ml);render()});
- const a=$("#cwa");if(a){a.onclick=()=>{const v=num($("#cw").value);if(v<=0||v>3000)return toast("Enter 1–3000 ml");addWater(v);render()};$("#wun").onclick=()=>{const w=S.water[today()];if(w&&w.length){w.pop();persist();render()}}}
+ bWater();on(".qw",b=>{const ml=+b.dataset.ml;addWater(ml);render();toast("Added "+ml+" ml",undoWater(ml))});
+ const a=$("#cwa");if(a){a.onclick=()=>{const v=num($("#cw").value);if(v<=0||v>3000)return toast("Enter 1–3000 ml");addWater(v);render();toast("Added "+v+" ml",undoWater(v))};$("#wun").onclick=()=>{const w=S.water[today()];if(w&&w.length){w.pop();persist();render()}}}
  const sl=$("#slp");if(sl)sl.onchange=()=>{(S.habits[today()]=S.habits[today()]||{}).sleepH=sl.value===""?null:num(sl.value);persist();render()};
  on(".hb",b=>{const h=S.habits[today()]=S.habits[today()]||{},k=b.dataset.k;h[k]=!habitVal(k,today());persist();render()});bBudget()}
 /* budget */
