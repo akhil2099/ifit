@@ -37,7 +37,7 @@ final class PacketScanner {
         JSONArray lines = new JSONArray();
         for (Text.TextBlock bl : t.getTextBlocks()) for (Text.Line l : bl.getLines()) {
           Rect r = l.getBoundingBox(); JSONObject o = new JSONObject();
-          o.put("t", l.getText()); o.put("h", r == null ? 0 : r.height()); o.put("y", r == null ? 0 : r.top); lines.put(o);
+          o.put("t", l.getText()); o.put("h", r == null ? 0 : r.height()); o.put("y", r == null ? 0 : r.top); o.put("x", r == null ? 0 : r.left); o.put("w", r == null ? 0 : r.width()); lines.put(o);
         }
         out.put("lines", lines);
       } catch (Exception ignored) {}

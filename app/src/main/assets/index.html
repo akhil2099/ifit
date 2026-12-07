@@ -624,46 +624,69 @@ function pickFood(f,meal,edit){
   if(edit){S.logs[d]=dayLog(d).map(e=>e.id===edit.id?ent:e)}else{(S.logs[d]=S.logs[d]||[]).push(ent)}
   persist();closeSheet();toast(edit?"Updated":"Added to "+MEALS.find(x=>x[0]===mm)[1]);if(tab!=="log"){tab="log"}render()}}
 /* ================= SCAN PACKET (on-device OCR + barcode) ================= */
-function parseLabel(txt){
- const t=String(txt).toLowerCase().replace(/(\d),(\d)/g,"$1.$2").replace(/\s+/g," ");
- const n1=re=>{const m=t.match(re);return m?parseFloat(m[1]):null};
- let k=n1(/energy[^0-9]{0,12}?(?:kcal|cal)[^0-9]{0,6}(\d+(?:\.\d+)?)/);
- if(k==null)k=n1(/(?:energy|calories?)[^0-9]{0,20}?(\d+(?:\.\d+)?)\s*k?cal/);
- if(k==null)k=n1(/(\d+(?:\.\d+)?)\s*kcal/);
- if(k==null){const kj=n1(/(\d+(?:\.\d+)?)\s*kj/);if(kj!=null)k=Math.round(kj/4.184)}
- const p=n1(/protein[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
- const c=n1(/carbohydrates?[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
- let f=n1(/total fat[^0-9]{0,15}?(\d+(?:\.\d+)?)/);if(f==null)f=n1(/(?<!saturated |trans |mono|poly|unsaturated )fat[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
- const fb=n1(/(?:dietary )?fib(?:re|er)[^0-9]{0,15}?(\d+(?:\.\d+)?)/);
- const sv=n1(/serving size[^0-9]{0,15}?(\d+(?:\.\d+)?)\s*(?:g|ml)/)||n1(/per serving[^0-9]{0,8}(\d+(?:\.\d+)?)\s*(?:g|ml)/);
- return {k,p,c,f,fb,sv,per100:/100\s*(?:g|ml)/.test(t)}}
+function parseLabel(lines){
+ const junk=/\b(rda|rdi|dv)\b|daily value|based on|reference intake|\bdiet\b|2000|2,000|2500/i;
+ const src=(typeof lines==="string"?lines.split("\n").map((t,i)=>({t,x:0,y:i*100,h:10})):lines||[]).filter(l=>l&&l.t&&!junk.test(l.t));
+ // group lines into visual rows (same baseline), left to right
+ const sorted=src.slice().sort((a,b)=>a.y-b.y),rows=[];
+ for(const l of sorted){const cy=l.y+l.h/2,r=rows.find(r=>Math.abs(r.cy-cy)<=Math.max(r.h,l.h)*.55);if(r){r.items.push(l);r.cy=(r.cy*(r.items.length-1)+cy)/r.items.length;r.h=Math.max(r.h,l.h)}else rows.push({cy,h:l.h||10,items:[l]})}
+ const R=rows.map(r=>r.items.sort((a,b)=>(a.x||0)-(b.x||0)).map(i=>i.t).join(" ").toLowerCase().replace(/(\d),(\d)/g,"$1.$2").replace(/\s+/g," ")).filter(t=>!junk.test(t));
+ const all=R.join(" \n ");
+ // which numeric column is "per 100 g"? header like "per 100g  per serve"
+ let col=0,per100=/per\s*100\s*(g|ml)|100\s*(g|ml)/.test(all);
+ for(const t of R){const a=t.search(/per\s*100|100\s*(g|ml)\b/),b=t.search(/per\s*(serv|portion|pack|piece)|\bserve\b|\bserving\b/);if(a>=0&&b>=0){col=a<b?0:1;break}}
+ const nums=s=>(s.match(/\d+(?:\.\d+)?(?!\s*%)(?![\d.])/g)||[]).map(parseFloat);
+ const pick=(re,skip)=>{for(const t of R){if(!re.test(t)||(skip&&skip.test(t)))continue;const m=t.match(re),rest=t.slice(m.index+m[0].length).replace(/\(\s*(g|mg|kcal|kj|ml)\s*\)/g," ").replace(/\d+(?:\.\d+)?\s*%/g," ");const n=nums(rest);if(n.length)return n[Math.min(col,n.length-1)]}return null};
+ let k=null;
+ for(const t of R){if(!/energy|calor/.test(t))continue;const m=t.match(/(\d+(?:\.\d+)?)\s*kcal/);if(m){k=parseFloat(m[1]);break}
+  const e=t.replace(/\d+(?:\.\d+)?\s*%/g," ");const kj=e.match(/(\d+(?:\.\d+)?)\s*kj/);if(kj){k=Math.round(parseFloat(kj[1])/4.184);break}
+  if(/kcal|cal\b/.test(t)){const n=nums(e.replace(/.*?(energy|calories?)/,""));if(n.length){k=n[Math.min(col,n.length-1)];break}}}
+ if(k==null){const m=all.match(/(\d+(?:\.\d+)?)\s*kcal/);if(m)k=parseFloat(m[1])}
+ const p=pick(/protein/),c=pick(/carbohydrates?|carbs/,/sugar/);
+ let f=pick(/total fat|fat\s*total/);if(f==null)f=pick(/\bfat\b/,/saturated|trans|mono|poly|of which/);
+ const fb=pick(/(?:dietary )?fib(?:re|er)/);
+ const svm=all.match(/serving size[^0-9]{0,15}?(\d+(?:\.\d+)?)\s*(?:g|ml)/)||all.match(/per (?:serving|serve|portion)[^0-9]{0,10}(\d+(?:\.\d+)?)\s*(?:g|ml)/);
+ if(k!=null&&k>1000)k=null;
+ return {k,p,c,f,fb,sv:svm?parseFloat(svm[1]):null,per100,col}}
 function guessName(lines){
  const L=(lines||[]).filter(l=>/[a-z]{3,}/i.test(l.t)&&!/\d|\b(protein|carbohydrate|carbs?|fat|fibre|fiber|sugars?|energy|kcal|kj|sodium|salt|cholesterol|per 100|serving|calories|saturated|vitamin)\b|net\s*(wt|weight|qty)|ingredient|mfd|best before|batch|price|mrp|nutrition|fssai|www|\.com|storage|keep in/i.test(l.t));
  if(!L.length)return"";const mh=Math.max(...L.map(l=>l.h));
  return L.filter(l=>l.h>=mh*.5).sort((a,b)=>a.y-b.y).slice(0,2).map(l=>l.t).join(" ").replace(/\s+/g," ").trim().toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,60)}
-let SC={front:null,back:null,meal:"snacks",open:false};
+let SC={front:null,back:null,bar:null,off:{},meal:"snacks",open:false};
 function scanSheet(meal){
- SC={front:null,back:null,meal:meal||"snacks",open:true};
+ SC={front:null,back:null,bar:null,off:{},meal:meal||"snacks",open:true};
  const side=(k,t,h)=>`<div class="card" style="margin:10px 0"><div class="row sp"><div><b>${t}</b><div class="sub sm">${h}</div></div><span class="sm mu" id="st_${k}">Not added</span></div>
   <div class="row" style="margin-top:10px"><button class="chip sc" data-s="${k}" data-src="camera" style="flex:1;text-align:center">Camera</button><button class="chip sc" data-s="${k}" data-src="gallery" style="flex:1;text-align:center">Gallery</button></div></div>`;
  sheet(`<div class="row sp"><h2>Scan packet</h2><button class="ghost" onclick="closeSheet()">Close</button></div>
- <div class="sub sm">Add the front (name) and the back (nutrition table), by camera or from your gallery. One side is enough. Photos are read on your phone and never leave it.</div>
- ${side("front","Front of the packet","Product name and barcode")}${side("back","Back of the packet","Nutrition information table")}<div id="scform"></div>`);
+ <div class="sub sm">Scan the barcode, or add the front (name) and back (nutrition table), by camera or gallery. Any one is enough. Photos are read on your phone and are never uploaded. Only a barcode number is looked up online.</div>
+ ${side("bar","Barcode","Fastest: finds the name and nutrition online")}${side("front","Front of the packet","Product name")}${side("back","Back of the packet","Nutrition information table")}<div id="scform"></div>`);
  on(".sc",b=>{const st=$("#st_"+b.dataset.s);if(st)st.textContent="Opening…";Native.scan(b.dataset.s,b.dataset.src)})}
 window.onScan=function(r){
  if(!SC.open||!$("#scform"))return;const st=$("#st_"+r.slot);
  if(r.cancel){if(st)st.textContent=SC[r.slot]?"Added ✓":"Not added";return}
  if(r.err){if(st)st.textContent="Not added";return toast(r.err)}
- SC[r.slot]=r;if(st)st.textContent=(r.lines&&r.lines.length?"Read ✓":"No text found");
+ SC[r.slot]=r;if(st)st.textContent=r.slot==="bar"?((r.barcodes||[]).length?"Barcode ✓":"No barcode found"):(r.lines&&r.lines.length?"Read ✓":"No text found");
  const bc=(r.barcodes||[])[0];
- if(bc){const ex=S.customFoods.find(f=>f.bc===bc);if(ex){toast("Already in your list");return pickFood(ex,SC.meal)}}
+ if(r.slot==="bar"&&!bc)toast("No barcode found. Try a closer, sharper photo")
+ if(bc){const ex=S.customFoods.find(f=>f.bc===bc);if(ex){toast("Already in your list");return pickFood(ex,SC.meal)}
+  if(!SC.off[bc]){SC.off[bc]={st:"loading"};Native.lookup(bc)}}
  scanForm()};
+window.onLookup=function(code,j){
+ let o={st:"none"};try{const d=j&&JSON.parse(j),pr=d&&d.status===1&&d.product;if(pr){const n=pr.nutriments||{},g=x=>n[x]!=null&&n[x]!==""?parseFloat(n[x]):null;
+  let k=g("energy-kcal_100g");if(k==null&&g("energy_100g")!=null)k=Math.round(g("energy_100g")/4.184);
+  const nm=[(pr.brands||"").split(",")[0].trim(),(pr.product_name||"").trim()].filter(Boolean);const nz=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const name=nm.length==2&&nz(pr.product_name).includes(nz(nm[0]))?pr.product_name.trim():nm.join(" ");
+  o={st:"ok",name,k,p:g("proteins_100g"),c:g("carbohydrates_100g"),f:g("fat_100g"),fb:g("fiber_100g"),sv:parseFloat(pr.serving_quantity)||null}}}catch(e){}
+ if(o.st==="none"&&j==="")o.st="offline";
+ SC.off=SC.off||{};SC.off[code]=o;if(SC.open&&$("#scform"))scanForm()};
 function scanForm(){
- const all=[...(SC.back?SC.back.lines||[]:[]),...(SC.front?SC.front.lines||[]:[])];
- const nut=parseLabel(all.map(l=>l.t).join(" \n")),name=guessName(SC.front?SC.front.lines:all),bc=((SC.front&&SC.front.barcodes||[])[0])||((SC.back&&SC.back.barcodes||[])[0])||"";
+ const imgs=[SC.back,SC.front,SC.bar].filter(Boolean),bc=(imgs.map(r=>(r.barcodes||[])[0]).find(Boolean))||"";
+ const ps=imgs.map(r=>parseLabel(r.lines||[])),ocr=ps.find(x=>x.k!=null)||ps[0]||{},off=(bc&&SC.off[bc])||{};
+ const fromOff=ocr.k==null&&off.st==="ok"&&off.k!=null;
+ const nut=fromOff?{k:off.k,p:off.p,c:off.c,f:off.f,fb:off.fb,sv:off.sv,per100:true}:ocr;
+ const name=(off.st==="ok"&&off.name)||guessName(SC.front?SC.front.lines:SC.back?[]:[]);
  const v=x=>x==null?"":x;
  $("#scform").innerHTML=`<div class="card" style="margin:10px 0"><h3>Check and save</h3>
-  ${nut.k==null?'<div class="note warn">Could not find the nutrition table. Enter the values from the packet, or add a clearer photo of the back.</div>':'<div class="note">Detected from the photo. Please check against the packet.</div>'}
+  ${off.st==="loading"?'<div class="note">Looking up the barcode…</div>':nut.k==null?`<div class="note warn">${off.st==="offline"?"No internet, so the barcode could not be looked up. ":bc&&off.st==="none"?"Barcode not in the online database. ":""}Could not read the nutrition table. Enter the values from the packet, or add a clearer photo of the back.</div>`:`<div class="note">${fromOff?"Found online by barcode (Open Food Facts)":"Read from the photo"}. Please check against the packet.</div>`}
   <label>Name</label><input id="sn" value="${esc(name)}" placeholder="Product name">
   <div class="grid2"><div><label>Values on the packet are</label><select id="sb"><option value="100" ${nut.per100||!nut.sv?"selected":""}>per 100 g / ml</option><option value="1" ${!nut.per100&&nut.sv?"selected":""}>per serving</option></select></div><div><label>Serving size (g / ml)</label><input id="sg" type="number" inputmode="decimal" value="${v(nut.sv)||100}"></div></div>
   <div class="grid2"><div><label>Calories</label><input id="sk1" type="number" inputmode="decimal" value="${v(nut.k)}"></div><div><label>Protein g</label><input id="sp" type="number" inputmode="decimal" value="${v(nut.p)}"></div><div><label>Carbs g</label><input id="sc2" type="number" inputmode="decimal" value="${v(nut.c)}"></div><div><label>Fat g</label><input id="sf" type="number" inputmode="decimal" value="${v(nut.f)}"></div><div><label>Fibre g</label><input id="sfb" type="number" inputmode="decimal" value="${v(nut.fb)}"></div><div><label>Barcode</label><input id="sbc" value="${esc(bc)}" placeholder="optional"></div></div>
